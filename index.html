@@ -594,6 +594,7 @@ function render(){
   if(p==='audit'){mc.innerHTML='<div class="page">'+pgAudit()+'</div>';return}
   if(p==='security'){mc.innerHTML='<div class="page">'+pgSecurity()+'</div>';return}
   if(p==='liaison'){mc.innerHTML='<div class="page">'+pgLiaison()+'</div>';return}
+  if(p==='pharmaco'){mc.innerHTML='<div class="page">'+pgPharmaco()+'</div>';return}
   var h='';
   if(m==='soignant'){
     if(p==='dashboard')h=pgSoigDash();
@@ -645,10 +646,10 @@ function buildNav(){
   var roles=S.user&&S.user.user&&S.user.user.user_metadata&&S.user.user.user_metadata.roles||['soignant','aidant'];
   document.getElementById('ms-dd').innerHTML=roles.map(function(r){return '<button class="'+(r===m?'on':'')+'" onclick="setMode(\''+r+'\')" role="option" aria-selected="'+(r===m)+'">'+(icons[r]||'')+' '+labels[r]+'</button>'}).join('');
   var navs={
-    soignant:[['dashboard','📊','Tableau de bord'],['liaison','📒','Liaison'],['planning','📅','Planning'],['observance','💊','Observance'],['constantes','🩺','Constantes'],['transmissions','🎙️','Transmissions'],['protocoles','📋','Protocoles'],['incidents','🚨','Incidents'],['dae','❤️','Défibrillateurs'],['equipe','💬','Équipe'],['comprendre','🧠','Comprendre'],['voiceloop','🔊','VoiceLoop'],['qualite','📈','Qualité']],
-    aidant:[['dashboard','🏠','Tableau de bord'],['liaison','📒','Liaison'],['pilulier','💊','Pilulier'],['rdv','📅','Rendez-vous'],['journal','📓','Journal'],['voiceloop','🔊','VoiceLoop'],['urgence','🆘','Fiche urgence'],['dae','❤️','Défibrillateurs'],['cercle','👥','Cercle & partage'],['connexions','🔗','Connexions santé'],['documents','📁','Documents'],['aides','💶','Aides']],
-    patient:[['dashboard','🏥','Mon suivi'],['liaison','📒','Prévenir'],['pilulier','💊','Médicaments'],['rdv','📅','Rendez-vous'],['messages','💬','Messages'],['urgence','🆘','Fiche urgence'],['dae','❤️','Défibrillateurs'],['cercle','🔒','Mon partage']],
-    pharmacien:[['dashboard','🔍','Patients'],['liaison','📒','Liaison'],['dispensation','📋','Dispensation'],['alertes','⚠️','Alertes']]
+    soignant:[['dashboard','📊','Tableau de bord'],['liaison','📒','Liaison'],['planning','📅','Planning'],['observance','💊','Observance'],['constantes','🩺','Constantes'],['transmissions','🎙️','Transmissions'],['protocoles','📋','Protocoles'],['incidents','🚨','Incidents'],['pharmaco','🔬','Médicaments'],['dae','❤️','Défibrillateurs'],['equipe','💬','Équipe'],['comprendre','🧠','Comprendre'],['voiceloop','🔊','VoiceLoop'],['qualite','📈','Qualité']],
+    aidant:[['dashboard','🏠','Tableau de bord'],['liaison','📒','Liaison'],['pilulier','💊','Pilulier'],['rdv','📅','Rendez-vous'],['journal','📓','Journal'],['voiceloop','🔊','VoiceLoop'],['pharmaco','🔬','Médicaments'],['urgence','🆘','Fiche urgence'],['dae','❤️','Défibrillateurs'],['cercle','👥','Cercle & partage'],['connexions','🔗','Connexions santé'],['documents','📁','Documents'],['aides','💶','Aides']],
+    patient:[['dashboard','🏥','Mon suivi'],['liaison','📒','Prévenir'],['pilulier','💊','Médicaments'],['rdv','📅','Rendez-vous'],['messages','💬','Messages'],['pharmaco','🔬','Mes médicaments'],['urgence','🆘','Fiche urgence'],['dae','❤️','Défibrillateurs'],['cercle','🔒','Mon partage']],
+    pharmacien:[['dashboard','🔍','Patients'],['liaison','📒','Liaison'],['pharmaco','🔬','Médicaments'],['dispensation','📋','Dispensation'],['alertes','⚠️','Alertes']]
   };
   var items=navs[m]||[];
   var pend=S.inbox.filter(function(i){return i.status==='pending'}).length;
@@ -997,7 +998,7 @@ function pgPilulier(){
       +'<div class="stock-bar"><i class="'+cls+'" style="width:'+pct+'%"></i></div>'
       +'<div class="med-times">'+times+'</div>'
       +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px"><button class="chip" onclick="aiExp(\''+m.nom+'\')" style="font-size:11px">🧠 Comprendre</button>'
-      +'<button class="chip" onclick="restock('+m.id+')" style="font-size:11px">📦 Boîte reçue</button>'
+      +'<button class="chip" onclick="'+(medLink(m)?'phFiche(\''+medLink(m).cis+'\')':'go(\'pharmaco\')')+'" style="font-size:11px">🔬 Fiche officielle</button>'+'<button class="chip" onclick="restock('+m.id+')" style="font-size:11px">📦 Boîte reçue</button>'
       +(d<=7?'<button class="chip" onclick="renewMsg('+m.id+')" style="font-size:11px">📝 Préparer le renouvellement</button>':'')+'</div></div>';
   }).join('');
   return h;
@@ -1393,6 +1394,110 @@ function lReply(id){
 function lDoReply(id){var x=S.liaison.find(function(z){return z.id===id}),t=(document.getElementById('lr-t')||{}).value||'';if(!x||!t.trim())return;
   var me=lMe();x.rep.push({from:me,role:lRole(),ts:Date.now(),t:t.trim()});if(x.reads.indexOf(me)<0)x.reads.push(me);
   auditLog('Réponse à une transmission : '+x.cat);save('liaison',S.liaison);closeModal();buildNav();toast('Réponse envoyée','success');render()}
+
+// ======= v8 : PHARMACOLOGIE (base publique des médicaments) =======
+var PH={res:[],q:'',loading:false,err:'',fiche:null};
+var MEDCIS=load('medcis',{});
+function medLink(m){return MEDCIS[m.id]||null}
+async function phFetch(params){
+  var r=await fetch('/api/medicaments?'+params);var j=await r.json();if(!r.ok)throw new Error(j.error||'Erreur');return j;
+}
+async function phSearch(){
+  var q=(document.getElementById('ph-q')||{}).value||'';q=q.trim();if(q.length<3){toast('Tapez au moins 3 lettres','error');return}
+  PH.q=q;PH.loading=true;PH.err='';render();
+  try{var j=await phFetch('q='+encodeURIComponent(q));PH.res=j.resultats;PH.maj=j.majLe;auditLog('Recherche médicament')}
+  catch(e){PH.res=[];PH.err='La base publique des médicaments ne répond pas. Réessayez plus tard.'}
+  PH.loading=false;render();
+}
+function phSubs(x){return (x.substances||[]).map(function(s){return s.nom.charAt(0)+s.nom.slice(1).toLowerCase()+(s.dosage?' '+s.dosage:'')}).join(' + ')||'Composition non renseignée'}
+function phTaux(x){var p=(x.presentations||[]).find(function(p){return p.taux});return p?p.taux:''}
+var _phRef=false;
+async function phRefresh(){_phRef=true;var ids=Object.keys(MEDCIS).map(function(k){return MEDCIS[k].cis});if(!ids.length)return;
+  try{var j=await phFetch('cis='+ids.join(','));j.resultats.forEach(function(x){Object.keys(MEDCIS).forEach(function(k){if(MEDCIS[k].cis===x.cis){var o=MEDCIS[k];o.surveillance=x.surveillance;o.alerte=x.alerte;o.commercialise=x.commercialise;o.infos=x.infos;o.sa=x.substances;o.subs=phSubs(x);o.at=Date.now()}})});PH.maj=j.majLe;save('medcis',MEDCIS);if(S.page==='pharmaco')render()}catch(e){}}
+function pgPharmaco(){
+  if(!_phRef)setTimeout(phRefresh,0);
+  var h='<div class="page-h"><h2>Médicaments</h2><p>Fiches officielles, composition, alertes de sécurité</p></div>';
+  // 1. Liste du patient
+  var linked=S.meds.filter(medLink).length;
+  h+='<div class="card"><div class="card-t">💊 Traitement de '+esc(S.proche.prenom)+'</div>';
+  h+=S.meds.map(function(m){var L=medLink(m);
+    return '<div class="row"><div style="min-width:0"><div style="font-weight:600;font-size:13px">'+esc(m.nom)+' '+esc(m.dose)+'</div><div style="font-size:11px;color:var(--text-3)">'+(L?esc(L.subs):'Pas encore relié à la base officielle')+'</div></div>'
+     +(L?'<button class="btn btn-o btn-sm" onclick="phFiche(\''+L.cis+'\')">Fiche</button>':'<button class="btn btn-o btn-sm" onclick="phPrefill('+m.id+')">Relier</button>')+'</div>'}).join('');
+  if(linked<S.meds.length)h+='<button class="btn btn-p btn-sm" style="margin-top:10px" onclick="phAutoLink()">Relier automatiquement ('+(S.meds.length-linked)+')</button>';
+  h+='</div>';
+  // 2. Points de vigilance (informatifs)
+  h+=phChecks();
+  // 3. Actions
+  h+='<div class="card"><div class="card-t">🤝 Faire vérifier le traitement</div><p style="font-size:13px;line-height:1.6;color:var(--text-2)">AidantPro n\'analyse pas les interactions entre médicaments : c\'est le rôle du pharmacien et du médecin. Envoyez-leur la liste complète en un geste.</p>'
+   +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn btn-p btn-sm" onclick="phAskPharma()">Demander une vérification au pharmacien</button><button class="btn btn-o btn-sm" onclick="phPrint()">🖨 Liste pour le médecin ou les urgences</button></div></div>';
+  // 4. Recherche
+  h+='<div class="card no-print"><div class="card-t">🔎 Chercher un médicament</div><div style="display:flex;gap:8px"><input id="ph-q" class="field" placeholder="Nom ou substance : Doliprane, paracétamol…" value="'+esc(PH.q)+'" onkeydown="if(event.key===\'Enter\')phSearch()"><button class="btn btn-p btn-sm" onclick="phSearch()">OK</button></div>'
+   +(PH.loading?'<p style="font-size:13px;margin-top:10px">Recherche dans la base officielle…</p>':'')+(PH.err?'<p style="font-size:13px;color:var(--danger);margin-top:10px">'+esc(PH.err)+'</p>':'')
+   +PH.res.map(function(x){return '<div class="row"><div style="min-width:0"><div style="font-weight:600;font-size:13px">'+esc(x.nom)+'</div><div style="font-size:11px;color:var(--text-3)">'+esc(phSubs(x))+(x.commercialise?'':' · <b>non commercialisé</b>')+'</div></div><div style="display:flex;gap:6px;flex:none"><button class="btn btn-o btn-sm" onclick="phShow(\''+x.cis+'\')">Fiche</button>'+(PH.target?'<button class="btn btn-p btn-sm" onclick="phLink('+PH.target+',\''+x.cis+'\')">Relier</button>':'')+'</div></div>'}).join('')+'</div>';
+  h+='<p style="font-size:11px;color:var(--text-3);line-height:1.6;margin:8px 4px">Source : base de données publique des médicaments (ANSM, HAS, Assurance Maladie)'+(PH.maj?', chargée le '+new Date(PH.maj).toLocaleDateString('fr-FR'):'')+'. Informations générales : elles ne remplacent pas l\'avis du médecin ou du pharmacien.</p>';
+  return h;
+}
+function phChecks(){
+  var L=S.meds.map(function(m){return {m:m,l:medLink(m)}}).filter(function(x){return x.l});
+  var items=[],seen={};
+  L.forEach(function(x){(x.l.sa||[]).forEach(function(s){var k=s.code||s.nom;(seen[k]=seen[k]||{nom:s.nom,meds:[]}).meds.push(x.m.nom)})});
+  Object.keys(seen).forEach(function(k){if(seen[k].meds.length>1)items.push(['warn','Même substance dans plusieurs médicaments','La substance '+seen[k].nom.toLowerCase()+' figure dans '+seen[k].meds.join(' et ')+'. À signaler au pharmacien.'])});
+  L.forEach(function(x){
+    if(x.l.surveillance)items.push(['wip','Médicament sous surveillance renforcée',x.m.nom+' : signalez tout effet inhabituel au médecin ou sur signalement-sante.gouv.fr.']);
+    if(x.l.alerte)items.push(['warn','Alerte de disponibilité',x.m.nom+' : '+x.l.alerte+'. Anticipez le renouvellement avec la pharmacie.']);
+    if(!x.l.commercialise)items.push(['warn','Médicament non commercialisé',x.m.nom+' n\'est plus commercialisé sous cette référence : vérifiez avec le pharmacien.']);
+    (x.l.infos||[]).forEach(function(i){items.push(['wip','Information de sécurité',x.m.nom+' : '+i.texte+(i.lien?' <a href="'+esc(i.lien)+'" target="_blank" rel="noopener">Lire</a>':'')])});
+  });
+  if(S.meds.length>=5&&S.proche.age>=65)items.push(['road','Bilan partagé de médication','Avec '+S.meds.length+' médicaments, demandez à la pharmacie un bilan partagé de médication, pris en charge par l\'Assurance Maladie sous conditions.']);
+  if(!L.length)return '<div class="card"><div class="card-t">🔔 Points de vigilance</div><p style="font-size:13px;color:var(--text-3)">Reliez les médicaments à la base officielle pour voir les alertes de sécurité, les ruptures et les doublons.</p></div>';
+  return '<div class="card"><div class="card-t">🔔 Points de vigilance</div>'+(items.length?items.map(function(i){return '<div class="row" style="align-items:flex-start"><div><span class="tag '+i[0]+'">'+i[1]+'</span><div style="font-size:13px;line-height:1.6;margin-top:6px">'+i[2]+'</div></div></div>'}).join(''):'<p style="font-size:13px;color:var(--text-2)">Aucune alerte officielle, rupture ou doublon de substance pour les médicaments reliés.</p>')+'</div>';
+}
+function phPrefill(id){var m=S.meds.find(function(x){return x.id===id});PH.target=id;PH.q=m.nom+' '+m.dose.replace(/\s/g,' ');render();phSearch()}
+async function phLink(id,cis){
+  try{var j=await phFetch('cis='+cis);var x=j.resultats[0];if(!x)throw new Error();
+    MEDCIS[id]={cis:x.cis,nom:x.nom,subs:phSubs(x),sa:x.substances,surveillance:x.surveillance,alerte:x.alerte,commercialise:x.commercialise,infos:x.infos,at:Date.now()};
+    save('medcis',MEDCIS);PH.target=null;PH.res=[];PH.q='';auditLog('Médicament relié à la base officielle : '+x.nom);toast('Relié à '+x.nom,'success');render();
+  }catch(e){toast('Base indisponible','error')}
+}
+async function phAutoLink(){
+  toast('Recherche dans la base officielle…','info');var n=0;
+  for(var i=0;i<S.meds.length;i++){var m=S.meds[i];if(medLink(m))continue;
+    try{var j=await phFetch('q='+encodeURIComponent(m.nom+' '+(m.dose.match(/[\d,.]+/)||[''])[0]));var x=j.resultats.find(function(r){return r.commercialise})||j.resultats[0];
+      if(x){MEDCIS[m.id]={cis:x.cis,nom:x.nom,subs:phSubs(x),sa:x.substances,surveillance:x.surveillance,alerte:x.alerte,commercialise:x.commercialise,infos:x.infos,auto:true,at:Date.now()};n++}}catch(e){}}
+  save('medcis',MEDCIS);auditLog('Liaison automatique : '+n+' médicament(s)');
+  toast(n?n+' médicament(s) relié(s) : vérifiez la forme et le dosage':'Aucun résultat : reliez à la main',n?'success':'error');render();
+}
+async function phShow(cis){try{var j=await phFetch('cis='+cis);if(j.resultats[0])phModal(j.resultats[0])}catch(e){toast('Base indisponible','error')}}
+async function phFiche(cis){return phShow(cis)}
+function phModal(x){
+  var p=(x.presentations||[]).filter(function(p){return p.taux||p.prix}).slice(0,3);
+  modal(esc(x.nom),
+   '<dl style="display:grid;grid-template-columns:110px 1fr;gap:6px 10px;font-size:13px">'
+   +'<dt style="color:var(--text-3)">Substances</dt><dd>'+esc(phSubs(x))+'</dd>'
+   +'<dt style="color:var(--text-3)">Forme, voie</dt><dd>'+esc(x.forme)+' · '+esc(x.voies)+'</dd>'
+   +'<dt style="color:var(--text-3)">Statut</dt><dd>'+esc(x.amm)+' · '+esc(x.etat)+'</dd>'
+   +(p.length?'<dt style="color:var(--text-3)">Remboursement</dt><dd>'+p.map(function(q){return esc(q.libelle)+(q.taux?' · '+esc(q.taux):'')+(q.prix?' · '+esc(q.prix)+' €':'')}).join('<br>')+'</dd>':'')
+   +'<dt style="color:var(--text-3)">Laboratoire</dt><dd>'+esc(x.titulaire)+'</dd></dl>'
+   +(x.surveillance?'<p style="margin-top:10px"><span class="tag wip">Surveillance renforcée</span></p>':'')
+   +(x.alerte?'<p style="margin-top:8px"><span class="tag warn">'+esc(x.alerte)+'</span></p>':'')
+   +(x.infos||[]).map(function(i){return '<p style="font-size:12px;margin-top:8px;line-height:1.5">⚠️ '+esc(i.texte)+(i.lien?' <a href="'+esc(i.lien)+'" target="_blank" rel="noopener">Lire</a>':'')+'</p>'}).join('')
+   +'<p style="font-size:11px;color:var(--text-3);margin-top:10px">Posologie, contre-indications et effets indésirables : voir la notice officielle.</p>',
+   '<a class="btn btn-p btn-sm" href="'+esc(x.lien)+'" target="_blank" rel="noopener">Notice et RCP officiels</a><button class="btn btn-o btn-sm" onclick="closeModal()">Fermer</button>');
+  auditLog('Fiche médicament consultée : '+x.nom);
+}
+function phListText(){
+  return S.meds.map(function(m){var L=medLink(m);return '- '+m.nom+' '+m.dose+' ('+m.hrs.join(', ')+')'+(L?' : '+L.subs:'')}).join('\n');
+}
+function phAskPharma(){
+  var x={id:Date.now(),ts:Date.now(),role:lRole(),from:lMe(),to:['pharmacien'],cat:'Vérification du traitement',u:'jour',d:'Pourriez-vous vérifier les interactions et la bonne prise de ce traitement pour '+S.proche.prenom+' '+S.proche.nom+', '+S.proche.age+' ans ?\n'+phListText()+(S.urgence&&S.urgence.allergies?'\nAllergies : '+S.urgence.allergies:''),a:'',r:'',reads:[],rep:[]};
+  S.liaison.push(x);save('liaison',S.liaison);auditLog('Demande de vérification envoyée au pharmacien');buildNav();toast('Demande envoyée à la pharmacie','success');go('liaison');
+}
+function phPrint(){
+  var w='<div class="ice"><h3>Traitement de '+esc(S.proche.prenom)+' '+esc(S.proche.nom)+', '+S.proche.age+' ans</h3><p style="font-size:12px;margin-bottom:8px">Liste au '+new Date().toLocaleDateString('fr-FR')+' · Allergies : '+esc((S.urgence&&S.urgence.allergies)||'aucune connue')+'</p><table style="width:100%;font-size:13px;border-collapse:collapse">'
+   +'<tr><th style="text-align:left;border-bottom:1px solid var(--border);padding:4px">Médicament</th><th style="text-align:left;border-bottom:1px solid var(--border);padding:4px">Substance</th><th style="text-align:left;border-bottom:1px solid var(--border);padding:4px">Horaires</th><th style="text-align:left;border-bottom:1px solid var(--border);padding:4px">Pour</th></tr>'
+   +S.meds.map(function(m){var L=medLink(m);return '<tr><td style="padding:4px">'+esc(m.nom+' '+m.dose)+'</td><td style="padding:4px">'+esc(L?L.subs:'')+'</td><td style="padding:4px">'+esc(m.hrs.join(', '))+'</td><td style="padding:4px">'+esc(m.ind||'')+'</td></tr>'}).join('')+'</table></div>';
+  modal('Liste à imprimer',w,'<button class="btn btn-p btn-sm" onclick="auditLog(\'Impression liste médicaments\');window.print()">🖨 Imprimer</button><button class="btn btn-o btn-sm" onclick="closeModal()">Fermer</button>');
+}
 
 // ======= v6 : CERCLE & CONSENTEMENT =======
 var PERMS=[['meds','Traitements et prises'],['rdv','Rendez-vous'],['journal','Journal de bord'],['docs','Documents médicaux'],['urgence','Fiche urgence']];
