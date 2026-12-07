@@ -528,7 +528,7 @@ var S={
     {id:2,from:'Dr. Benali',text:'RDV confirmé le 8 décembre à 14h30.',tr:'Randevu 8 Aralık saat 14:30 için onaylandı.',lang:'tr',ok:null,time:'09h15'}
   ]),
   audit:load('audit',[]),
-  urgence:load('urgence',{allergies:'Pénicilline',groupe:'',medecin:'Dr Martin, médecin traitant',medTel:'04 76 00 00 00',contacts:[{nom:'Marie Dubois',lien:'Fille, aidante principale',tel:'06 00 00 00 01'},{nom:'Ayşe Dubois',lien:'Fille',tel:'06 00 00 00 02'}],notes:'Parle turc. Confusion possible en fin de journée.',qrMeds:true,qrPatho:true,qrContacts:true}),
+  urgence:load('urgence',{adresse:'12 rue des Alpes, 38000 Grenoble, 2e étage, code 1234',allergies:'Pénicilline',groupe:'',medecin:'Dr Martin, médecin traitant',medTel:'04 76 00 00 00',contacts:[{nom:'Marie Dubois',lien:'Fille, aidante principale',tel:'06 00 00 00 01'},{nom:'Ayşe Dubois',lien:'Fille',tel:'06 00 00 00 02'}],notes:'Parle turc. Confusion possible en fin de journée.',qrMeds:true,qrPatho:true,qrContacts:true}),
   cercle:load('cercle',[
     {id:1,nom:'Marie Dubois',lien:'Fille',role:'Aidante principale',statut:'actif',p:{meds:true,rdv:true,journal:true,docs:true,urgence:true}},
     {id:2,nom:'Ayşe Dubois',lien:'Fille',role:'Aidante',statut:'actif',p:{meds:true,rdv:true,journal:false,docs:false,urgence:true}},
@@ -900,7 +900,7 @@ async function vlSend(){
 function pgAidDash(){
   var p=S.proche;
   var h='<div class="page-h"><h2>Bonjour</h2><p>Coordination de '+p.prenom+'</p></div>';
-  h+='<div class="card no-print" style="display:flex;gap:8px;flex-wrap:wrap;border-left:4px solid var(--danger)"><button class="btn btn-d btn-sm" onclick="neuroUrg()">🧠 Urgence neurologique</button><a class="btn btn-d btn-sm" href="tel:15">📞 15</a><button class="btn btn-o btn-sm" onclick="go(\'urgence\')">🆘 Fiche urgence</button></div>';
+  h+='<div class="card no-print" style="display:flex;gap:8px;flex-wrap:wrap;border-left:4px solid var(--danger)"><button class="btn btn-d btn-sm" onclick="neuroUrg()">🧠 Urgence neurologique</button><a class="btn btn-d btn-sm" href="tel:15">📞 15</a><button class="btn btn-o btn-sm" onclick="urg114()">🤟 114</button><button class="btn btn-o btn-sm" onclick="go(\'urgence\')">🆘 Fiche urgence</button></div>';
   h+=cardInstall();
   var low=S.meds.filter(function(m){return medDays(m)<=7});
   if(low.length)h+='<div class="card" style="border-left:4px solid var(--warn)" onclick="go(\'pilulier\')"><div class="card-t">📦 À renouveler bientôt</div>'+low.map(function(m){return '<div style="font-size:13px">'+esc(m.nom)+' : <b>'+medDays(m)+' jour(s)</b></div>'}).join('')+'</div>';
@@ -1046,6 +1046,7 @@ function urgenceText(){
   var u=S.urgence,p=S.proche,L=[];
   L.push('FICHE URGENCE - '+p.prenom+' '+p.nom+', '+p.age+' ans');
   if(u.qrPatho)L.push('Pathologies: '+p.patho.join(', '));
+  if(u.adresse)L.push('Adresse: '+u.adresse);
   L.push('Allergies: '+(u.allergies||'aucune connue'));
   if(u.groupe)L.push('Groupe sanguin: '+u.groupe);
   if(u.qrMeds)L.push('Traitements: '+S.meds.map(function(m){return m.nom+' '+m.dose+' ('+m.hrs.join(',')+')'}).join('; '));
@@ -1063,6 +1064,7 @@ function pgUrgence(){
   var u=S.urgence,p=S.proche,canEdit=S.mode!=='soignant';
   var h='<div class="page-h"><h2>Fiche urgence</h2><p>Disponible hors connexion · à montrer au SAMU ou aux pompiers</p></div>';
   h+='<div class="ice"><h3>🆘 '+esc(p.prenom)+' '+esc(p.nom)+', '+p.age+' ans</h3><dl>'
+   +(u.adresse?'<dt>Adresse</dt><dd>'+esc(u.adresse)+'</dd>':'')
    +'<dt>Pathologies</dt><dd>'+esc(p.patho.join(', '))+'</dd>'
    +'<dt>Allergies</dt><dd style="color:var(--danger)">'+esc(u.allergies||'Aucune connue')+'</dd>'
    +(u.groupe?'<dt>Groupe sanguin</dt><dd>'+esc(u.groupe)+'</dd>':'')
@@ -1071,13 +1073,14 @@ function pgUrgence(){
    +'<dt>À prévenir</dt><dd>'+u.contacts.map(function(c){return esc(c.nom)+' <span style="font-weight:400">('+esc(c.lien)+')</span> · <a href="tel:'+esc(c.tel.replace(/\s/g,''))+'">'+esc(c.tel)+'</a>'}).join('<br>')+'</dd>'
    +(u.notes?'<dt>À savoir</dt><dd>'+esc(u.notes)+'</dd>':'')
    +'<dt>Langue</dt><dd>'+(LANGS[p.lang]||LANGS.fr).n+'</dd></dl>'
-   +'<div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn btn-d btn-sm" onclick="neuroUrg()">🧠 Urgence neurologique (AVC)</button><a class="btn btn-d btn-sm" href="tel:15">Appeler le 15</a><a class="btn btn-d btn-sm" href="tel:112">112</a><a class="btn btn-o btn-sm" href="sms:114" title="Personnes sourdes, malentendantes, aphasiques ou dysphasiques">114 par SMS</a><button class="btn btn-o btn-sm" onclick="auditLog(\'Impression fiche urgence\');window.print()">🖨 Imprimer (frigo, portefeuille)</button></div></div>';
+   +'<div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn btn-d btn-sm" onclick="neuroUrg()">🧠 Urgence neurologique (AVC)</button><a class="btn btn-d btn-sm" href="tel:15">Appeler le 15</a><a class="btn btn-d btn-sm" href="tel:112">112</a><button class="btn btn-o btn-sm" onclick="urg114()" title="Personnes sourdes, malentendantes, aphasiques ou dysphasiques">🤟 114 SMS / visio</button><button class="btn btn-o btn-sm" onclick="auditLog(\'Impression fiche urgence\');window.print()">🖨 Imprimer (frigo, portefeuille)</button></div></div>';
   h+='<div class="grid2"><div class="card"><div class="card-t">QR code urgence</div><div style="text-align:center"><div class="qr-box">'+qrSvg(urgenceText())+'</div></div>'
    +'<p style="font-size:11px;color:var(--text-3);margin-top:10px;line-height:1.6">Lisible par l\'appareil photo de n\'importe quel téléphone, <b>sans connexion ni compte</b>. Les informations sont inscrites dans le QR lui-même : vous choisissez ce qui y figure.</p>'
    +'<div class="row"><span style="font-size:13px">Inclure les traitements</span><label class="sw"><input type="checkbox" '+(u.qrMeds?'checked':'')+(canEdit?'':' disabled')+' onchange="setUrg(\'qrMeds\',this.checked)"><span></span></label></div>'
    +'<div class="row"><span style="font-size:13px">Inclure les pathologies</span><label class="sw"><input type="checkbox" '+(u.qrPatho?'checked':'')+(canEdit?'':' disabled')+' onchange="setUrg(\'qrPatho\',this.checked)"><span></span></label></div>'
    +'<div class="row"><span style="font-size:13px">Inclure les contacts</span><label class="sw"><input type="checkbox" '+(u.qrContacts?'checked':'')+(canEdit?'':' disabled')+' onchange="setUrg(\'qrContacts\',this.checked)"><span></span></label></div></div>';
   h+='<div class="card no-print"><div class="card-t">✏️ Modifier la fiche</div>'+(canEdit?''
+   +'<label class="lbl-s">Adresse précise (étage, code, accès) : demandée par les secours</label><input id="u-adr" class="field" value="'+esc(u.adresse||'')+'">'
    +'<label class="lbl-s">Allergies</label><input id="u-all" class="field" value="'+esc(u.allergies)+'">'
    +'<label class="lbl-s">Groupe sanguin (facultatif)</label><input id="u-grp" class="field" value="'+esc(u.groupe)+'" placeholder="ex. A+">'
    +'<label class="lbl-s">Médecin traitant</label><input id="u-med" class="field" value="'+esc(u.medecin)+'">'
@@ -1091,7 +1094,7 @@ function pgUrgence(){
 function setUrg(k,v){S.urgence[k]=v;auditLog('Fiche urgence : '+k+'='+v);persist();render()}
 function saveUrg(){
   var u=S.urgence,g=function(i){return document.getElementById(i).value.trim()};
-  u.allergies=g('u-all');u.groupe=g('u-grp');u.medecin=g('u-med');u.medTel=g('u-mtel');u.notes=g('u-notes');
+  u.adresse=g('u-adr');u.allergies=g('u-all');u.groupe=g('u-grp');u.medecin=g('u-med');u.medTel=g('u-mtel');u.notes=g('u-notes');
   u.contacts=g('u-cts').split('\n').map(function(l){var a=l.split(';').map(function(x){return x.trim()});return a[0]?{nom:a[0],lien:a[1]||'',tel:a[2]||''}:null}).filter(Boolean);
   auditLog('Fiche urgence modifiée');persist();toast('Fiche enregistrée','success');render();
 }
@@ -1105,8 +1108,8 @@ function neuroUrg(){
    +'<div style="font-size:14px;line-height:2"><b style="color:var(--danger)">V</b>isage paralysé, bouche déviée<br><b style="color:var(--danger)">I</b>nertie : faiblesse d\'un bras ou d\'une jambe<br><b style="color:var(--danger)">T</b>rouble de la parole : mots incompréhensibles<br><b style="color:var(--danger)">E</b>n urgence : appelez le 15</div>'
    +'<p style="font-size:12px;color:var(--text-2);margin-top:10px;line-height:1.6">Notez l\'heure du début des signes : les médecins en ont besoin pour choisir le traitement. Ne donnez ni à manger, ni à boire, ni médicament.</p>'
    +(last?'<p style="font-size:12px;margin-top:6px"><b>Heure notée :</b> '+esc(last)+'</p>':'')
-   +'<p style="font-size:11px;color:var(--text-3);margin-top:8px">Si la personne ne peut pas parler ou entendre : 114 par SMS, gratuit, 24h/24.</p>',
-   '<button class="btn btn-o btn-sm" onclick="neuroTime()">⏱ Noter l\'heure des signes</button><a class="btn btn-o btn-sm" href="sms:114">114 SMS</a><a class="btn btn-d btn-sm" href="tel:15" onclick="auditLog(\'Urgence neurologique : appel 15\')">📞 Appeler le 15</a>');
+   +'<p style="font-size:11px;color:var(--text-3);margin-top:8px">Si la personne ne peut pas parler ou entendre : 114 par SMS, visio ou tchat, gratuit, 24h/24.</p>',
+   '<button class="btn btn-o btn-sm" onclick="neuroTime()">⏱ Noter l\'heure des signes</button><button class="btn btn-o btn-sm" onclick="urg114(\'AVC suspecté\')">🤟 114 SMS / visio</button><a class="btn btn-d btn-sm" href="tel:15" onclick="auditLog(\'Urgence neurologique : appel 15\')">📞 Appeler le 15</a>');
 }
 function neuroTime(){
   var t=new Date().toLocaleString('fr-FR',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
@@ -1114,6 +1117,29 @@ function neuroTime(){
   S.journal.unshift({id:Date.now(),date:new Date().toISOString().slice(0,10),auteur:'Alerte',humeur:'difficile',contenu:'Signes neurologiques (AVC suspecté) constatés : '+t+'. Appel au 15.',tension:''});
   auditLog('Urgence neurologique : heure des signes notée ('+t+')');persist();
   notify('AidantPro','Heure des signes notée : '+t);neuroUrg();
+}
+
+
+// ======= v6.2 : 114 (SMS, visio, tchat) =======
+var MOTIFS114=['AVC suspecté','Malaise','Chute','Difficulté à respirer','Douleur dans la poitrine','Autre'];
+function sms114Body(motif){
+  var u=S.urgence,p=S.proche;
+  return 'URGENCE. Motif : '+motif+'. Personne : '+p.prenom+' '+p.nom+', '+p.age+' ans. Adresse : '+(u.adresse||'à préciser')+'. Allergies : '+(u.allergies||'aucune connue')+'. Je ne peux pas téléphoner.';
+}
+function sms114Href(motif){var ios=/iphone|ipad|ipod|macintosh/i.test(navigator.userAgent);return 'sms:114'+(ios?'&':'?')+'body='+encodeURIComponent(sms114Body(motif))}
+function urg114(motif){
+  motif=motif||'AVC suspecté';
+  modal('🤟 Urgence 114 : sans parler',
+   '<p style="font-size:13px;line-height:1.7">Pour les personnes sourdes, malentendantes, aphasiques ou dysphasiques, ou quand on ne peut pas parler. Gratuit, 24h/24, relié au SAMU, à la police et aux pompiers.</p>'
+   +'<label class="lbl-s">Motif</label><select id="m114" class="field" onchange="document.getElementById(\'sms114\').href=sms114Href(this.value);document.getElementById(\'p114\').textContent=sms114Body(this.value)">'+MOTIFS114.map(function(m){return '<option'+(m===motif?' selected':'')+'>'+m+'</option>'}).join('')+'</select>'
+   +'<label class="lbl-s">SMS pré-rempli (nom, adresse, motif : ce que le 114 demande)</label><div id="p114" style="font-size:12px;background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:10px;line-height:1.6">'+esc(sms114Body(motif))+'</div>'
+   +(S.urgence.adresse?'':'<p style="font-size:11px;color:var(--danger);margin-top:6px">Adresse manquante : complétez-la dans la fiche urgence.</p>')
+   +'<div style="display:grid;gap:8px;margin-top:12px">'
+   +'<a id="sms114" class="btn btn-d btn-full" href="'+sms114Href(motif)+'" onclick="auditLog(\'114 : SMS envoyé\')">💬 Envoyer le SMS au 114</a>'
+   +'<a class="btn btn-p btn-full" href="https://www.urgence114.fr" target="_blank" rel="noopener" onclick="auditLog(\'114 : visio / tchat\')">🎥 Appel vidéo, tchat, LSF (urgence114.fr)</a>'
+   +'<a class="btn btn-o btn-full" href="https://info.urgence114.fr" target="_blank" rel="noopener">📲 Installer l\'application Urgence 114</a></div>'
+   +'<p style="font-size:11px;color:var(--text-3);margin-top:10px;line-height:1.6">Sans réponse au SMS après une minute, renvoyez-le. L\'application et le site permettent la visio en langue des signes, le tchat, la voix et l\'envoi d\'images.</p>',
+   '<button class="btn btn-o btn-sm" onclick="closeModal()">Fermer</button>');
 }
 
 // ======= v6 : CERCLE & CONSENTEMENT =======
