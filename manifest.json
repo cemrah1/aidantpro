@@ -1,0 +1,21 @@
+{
+  "name": "AidantPro",
+  "short_name": "AidantPro",
+  "description": "Coordination de soins entre familles, patients et soignants. Rendre le temps au soin.",
+  "lang": "fr",
+  "start_url": "/?source=app",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0E1B3F",
+  "theme_color": "#1D55E8",
+  "categories": ["health", "medical", "lifestyle"],
+  "icons": [
+    {"src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "shortcuts": [
+    {"name": "Fiche urgence", "url": "/?page=urgence", "icons": [{"src": "/icons/icon-192.png", "sizes": "192x192"}]}
+  ]
+}

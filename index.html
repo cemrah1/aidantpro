@@ -10,7 +10,10 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>AidantPro — Rendre le temps au soin</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 14C8 4 24 4 28 14' stroke='%231D55E8' stroke-width='3' fill='none'/%3E%3Cpath d='M4 18C8 28 24 28 28 18' stroke='%23137A3A' stroke-width='3' fill='none'/%3E%3Cpath d='M16 22c-3-3-6-5-6-8a3 3 0 015-2l1 1 1-1a3 3 0 015 2c0 3-3 5-6 8z' fill='%23137A3A'/%3E%3C/svg%3E">
-<link rel="manifest" href="data:application/json,%7B%22name%22%3A%22AidantPro%22%2C%22short_name%22%3A%22AidantPro%22%2C%22start_url%22%3A%22%2F%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230E1B3F%22%2C%22theme_color%22%3A%22%231D55E8%22%7D">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="AidantPro">
+<script src="/vendor/qrcode.js" defer></script>
 <style>
 /* =============================================
    AIDANTPRO v5 — Design System
@@ -297,10 +300,10 @@ label.lbl{display:block;font-size:12px;font-weight:600;color:var(--text-2);margi
 /* Mobile */
 @media(max-width:768px){
   :root{--sidebar-w:0px}
-  .side{transform:translateX(-100%)}.side.open{transform:translateX(0)}
+  .side{width:min(280px,85vw);transform:translateX(-105%);overflow-y:auto;box-shadow:var(--sh-l)}.side.open{transform:translateX(0)}
   .mob-overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:199;display:none}
   .mob-overlay.show{display:block}
-  .main{margin-left:0;padding:16px 16px 110px}
+  .main{margin-left:0;padding:64px 16px 110px}
   .mob-bar{display:flex !important}
   .stats{grid-template-columns:repeat(3,1fr)}
   .roles{grid-template-columns:1fr}
@@ -312,6 +315,18 @@ label.lbl{display:block;font-size:12px;font-weight:600;color:var(--text-2);margi
 .mob-bar button.on{color:var(--brand)}
 .mob-bar button .mi{font-size:20px}
 .mob-toggle{display:none;position:fixed;top:12px;left:12px;z-index:201;width:40px;height:40px;border-radius:50%;background:var(--surface);border:1px solid var(--border);align-items:center;justify-content:center;cursor:pointer;box-shadow:var(--sh-s);font-size:18px}
+/* v6 : urgence, cercle, stock, connexions */
+.tag{display:inline-block;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600}
+.tag.ok{background:var(--accent-l);color:var(--accent)}.tag.wip{background:var(--brand-l);color:var(--brand)}.tag.road{background:var(--surface-2);color:var(--text-2);border:1px solid var(--border)}.tag.warn{background:var(--warn-l);color:var(--warn)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:768px){.grid2{grid-template-columns:1fr}}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)}.row:last-child{border-bottom:none}
+.sw{position:relative;width:40px;height:22px;flex:none}.sw input{opacity:0;width:0;height:0}.sw span{position:absolute;inset:0;background:var(--border-s);border-radius:22px;transition:.2s;cursor:pointer}.sw span:before{content:"";position:absolute;width:16px;height:16px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}.sw input:checked+span{background:var(--accent)}.sw input:checked+span:before{transform:translateX(18px)}.sw input:disabled+span{opacity:.5;cursor:not-allowed}
+.qr-box{background:#fff;padding:12px;border-radius:var(--radius-s);display:inline-block}.qr-box svg{display:block;width:220px;height:220px}
+.ice{border:2px solid var(--danger);border-radius:var(--radius);padding:18px 20px;margin-bottom:12px;background:var(--surface)}.ice h3{color:var(--danger);font-size:15px;margin-bottom:10px}
+.ice dl{display:grid;grid-template-columns:140px 1fr;gap:6px 12px;font-size:13px}.ice dt{color:var(--text-3)}.ice dd{font-weight:600}
+.stock-bar{height:6px;background:var(--border);border-radius:6px;overflow:hidden;margin-top:8px}.stock-bar i{display:block;height:100%;background:var(--accent)}.stock-bar i.low{background:var(--warn)}.stock-bar i.crit{background:var(--danger)}
+.lbl-s{font-size:11px;color:var(--text-3);display:block;margin:10px 0 4px}
+@media print{.side,.mob-bar,.mob-toggle,#demo,.no-print{display:none!important}.main{margin:0!important;padding:0!important}}
 </style>
 </head>
 <body>
@@ -386,9 +401,11 @@ var SH={'Content-Type':'application/json',apikey:SK,Authorization:'Bearer '+SK};
 // -- Persist helpers --
 function save(k,v){try{localStorage.setItem('ap_'+k,JSON.stringify(v))}catch(e){}}
 function load(k,d){try{var v=localStorage.getItem('ap_'+k);return v?JSON.parse(v):d}catch(e){return d}}
-function persist(){save('inbox',S.inbox);save('journal',S.journal);save('vl',S.vl);save('plan',S.plan);save('medp',getMedP());save('audit',S.audit);save('constantes',S.constantes);save('incidents',S.incidents);save('teamMsg',S.teamMsg);save('evaluations',S.evaluations)}
+function persist(){save('inbox',S.inbox);save('journal',S.journal);save('vl',S.vl);save('plan',S.plan);save('medp',getMedP());save('audit',S.audit);save('constantes',S.constantes);save('incidents',S.incidents);save('teamMsg',S.teamMsg);save('evaluations',S.evaluations);save('rdvs',S.rdvs);save('urgence',S.urgence);save('cercle',S.cercle);save('rappels',S.rappels);save('stock',getStock())}
 function getMedP(){var r={};S.meds.forEach(function(m){if(Object.keys(m.p).length)r[m.id]=m.p});return r}
-function loadMedP(){var d=load('medp',{});S.meds.forEach(function(m){if(d[m.id])m.p=d[m.id]})}
+function loadMedP(){var d=load('medp',{});var st=load('stock',{});S.meds.forEach(function(m){if(d[m.id])m.p=d[m.id];if(st[m.id]!=null)m.stock=st[m.id]})}
+function getStock(){var r={};S.meds.forEach(function(m){r[m.id]=m.stock});return r}
+function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 
 // -- Session timeout --
 var _st=null;
@@ -473,14 +490,14 @@ var S={
   kitOpen:null,expLoading:null,expResult:null,aiTxt:'',searchQ:'',auditFilter:'all',protoOpen:null,surveyStars:0,
   proche:{prenom:'Pierre',nom:'Dubois',age:78,patho:['Alzheimer modéré','HTA','Diabète T2'],lang:'tr'},
   meds:[
-    {id:1,nom:'Donépézil',dose:'10mg',hrs:['20h00'],ren:5,ind:'Alzheimer (anticholinestérasique)',p:{}},
-    {id:2,nom:'Amlodipine',dose:'5mg',hrs:['08h00'],ren:18,ind:'HTA',p:{}},
-    {id:3,nom:'Metformine',dose:'500mg',hrs:['08h00','20h00'],ren:22,ind:'Diabète T2',p:{}}
+    {id:1,nom:'Donépézil',dose:'10mg',hrs:['20h00'],ren:5,stock:5,ind:'Alzheimer (anticholinestérasique)',p:{}},
+    {id:2,nom:'Amlodipine',dose:'5mg',hrs:['08h00'],ren:18,stock:18,ind:'HTA',p:{}},
+    {id:3,nom:'Metformine',dose:'500mg',hrs:['08h00','20h00'],ren:22,stock:44,ind:'Diabète T2',p:{}}
   ],
-  rdvs:[
+  rdvs:load('rdvs',[
     {id:1,titre:'Neurologue Dr. Benali',date:'2026-12-08',heure:'14h30',lieu:'CHU Grenoble',fait:false},
     {id:2,titre:'Prise de sang (NFS, iono, HbA1c)',date:'2026-12-15',heure:'08h00',lieu:'Laboratoire',fait:false}
-  ],
+  ]),
   journal:load('journal',[
     {id:1,date:'2026-11-23',auteur:'Marie',humeur:'bien',contenu:'Pierre a bien dormi. Humeur calme, bon appétit.',tension:'13/8'},
     {id:2,date:'2026-11-22',auteur:'Marie',humeur:'moyen',contenu:'Légère confusion en fin d\'après-midi. A refusé le médicament du soir.',tension:'14/9'}
@@ -511,6 +528,14 @@ var S={
     {id:2,from:'Dr. Benali',text:'RDV confirmé le 8 décembre à 14h30.',tr:'Randevu 8 Aralık saat 14:30 için onaylandı.',lang:'tr',ok:null,time:'09h15'}
   ]),
   audit:load('audit',[]),
+  urgence:load('urgence',{allergies:'Pénicilline',groupe:'',medecin:'Dr Martin, médecin traitant',medTel:'04 76 00 00 00',contacts:[{nom:'Marie Dubois',lien:'Fille, aidante principale',tel:'06 00 00 00 01'},{nom:'Ayşe Dubois',lien:'Fille',tel:'06 00 00 00 02'}],notes:'Parle turc. Confusion possible en fin de journée.',qrMeds:true,qrPatho:true,qrContacts:true}),
+  cercle:load('cercle',[
+    {id:1,nom:'Marie Dubois',lien:'Fille',role:'Aidante principale',statut:'actif',p:{meds:true,rdv:true,journal:true,docs:true,urgence:true}},
+    {id:2,nom:'Ayşe Dubois',lien:'Fille',role:'Aidante',statut:'actif',p:{meds:true,rdv:true,journal:false,docs:false,urgence:true}},
+    {id:3,nom:'IDE Cabinet Vercors',lien:'Infirmière libérale',role:'Soignante',statut:'actif',p:{meds:true,rdv:true,journal:true,docs:true,urgence:true}},
+    {id:4,nom:'Pharmacie des Alpes',lien:'Pharmacie',role:'Pharmacien',statut:'invité',p:{meds:true,rdv:false,journal:false,docs:false,urgence:false}}
+  ]),
+  rappels:load('rappels',{on:false,neutre:true,minutes:0}),
   constantes:load('constantes',[{id:1,ptId:1,pt:'Pierre Dubois',date:'2026-11-24',time:'08h15',ta:'13/8',fc:72,temp:36.8,spo2:97,glyc:1.2,poids:72,eva:3,who:'IDE Marie'},{id:2,ptId:2,pt:'Jeanne Martin',date:'2026-11-24',time:'08h30',ta:'11/7',fc:88,temp:37.1,spo2:94,glyc:1.0,poids:58,eva:5,who:'IDE Marie'}]),
   incidents:load('incidents',[{id:1,date:'2026-11-23',pt:'Jeanne Martin',type:'chute',desc:'Chute au lever, sans perte de connaissance. Hématome genou droit.',grav:2,mesures:'Glace, surveillance, appel médecin.',who:'IDE Marie'}]),
   teamMsg:load('teamMsg',[{id:1,from:'IDE Marie',to:'Équipe',subj:'Relève matin',body:'Nuit calme. Pierre confus au réveil mais rassuré. Jeanne : pansement à refaire à 9h30.',time:'07h45',read:true},{id:2,from:'Dr. Benali',to:'IDE',subj:'Pierre Dubois - ajustement',body:'Merci de surveiller la TA de Pierre ce matin. Si > 15/9, me rappeler.',time:'08h00',read:false}]),
@@ -588,11 +613,16 @@ function render(){
     else if(p==='voiceloop')h=pgVoiceLoop();
     else if(p==='documents')h=pgDocs();
     else if(p==='aides')h=pgAides();
+    else if(p==='urgence')h=pgUrgence();
+    else if(p==='cercle')h=pgCercle();
+    else if(p==='connexions')h=pgConnexions();
     else h=pgAidDash();
   } else if(m==='patient'){
     if(p==='pilulier')h=pgPatPil();
     else if(p==='rdv')h=pgRDV();
     else if(p==='messages')h=pgVoiceLoop();
+    else if(p==='urgence')h=pgUrgence();
+    else if(p==='cercle')h=pgCercle();
     else h=pgPatDash();
   } else{h=pgPharmDash()}
   mc.innerHTML='<div class="page">'+h+'</div>';
@@ -608,8 +638,8 @@ function buildNav(){
   document.getElementById('ms-dd').innerHTML=roles.map(function(r){return '<button class="'+(r===m?'on':'')+'" onclick="setMode(\''+r+'\')" role="option" aria-selected="'+(r===m)+'">'+(icons[r]||'')+' '+labels[r]+'</button>'}).join('');
   var navs={
     soignant:[['dashboard','📊','Tableau de bord'],['planning','📅','Planning'],['observance','💊','Observance'],['constantes','🩺','Constantes'],['transmissions','🎙️','Transmissions'],['protocoles','📋','Protocoles'],['incidents','🚨','Incidents'],['equipe','💬','Équipe'],['comprendre','🧠','Comprendre'],['voiceloop','🔊','VoiceLoop'],['qualite','📈','Qualité']],
-    aidant:[['dashboard','🏠','Tableau de bord'],['pilulier','💊','Pilulier'],['rdv','📅','Rendez-vous'],['journal','📓','Journal'],['voiceloop','🔊','VoiceLoop'],['documents','📁','Documents'],['aides','💶','Aides']],
-    patient:[['dashboard','🏥','Mon suivi'],['pilulier','💊','Médicaments'],['rdv','📅','Rendez-vous'],['messages','💬','Messages']],
+    aidant:[['dashboard','🏠','Tableau de bord'],['pilulier','💊','Pilulier'],['rdv','📅','Rendez-vous'],['journal','📓','Journal'],['voiceloop','🔊','VoiceLoop'],['urgence','🆘','Fiche urgence'],['cercle','👥','Cercle & partage'],['connexions','🔗','Connexions santé'],['documents','📁','Documents'],['aides','💶','Aides']],
+    patient:[['dashboard','🏥','Mon suivi'],['pilulier','💊','Médicaments'],['rdv','📅','Rendez-vous'],['messages','💬','Messages'],['urgence','🆘','Fiche urgence'],['cercle','🔒','Mon partage']],
     pharmacien:[['dashboard','🔍','Patients'],['dispensation','📋','Dispensation'],['alertes','⚠️','Alertes']]
   };
   var items=navs[m]||[];
@@ -870,6 +900,9 @@ async function vlSend(){
 function pgAidDash(){
   var p=S.proche;
   var h='<div class="page-h"><h2>Bonjour</h2><p>Coordination de '+p.prenom+'</p></div>';
+  h+=cardInstall();
+  var low=S.meds.filter(function(m){return medDays(m)<=7});
+  if(low.length)h+='<div class="card" style="border-left:4px solid var(--warn)" onclick="go(\'pilulier\')"><div class="card-t">📦 À renouveler bientôt</div>'+low.map(function(m){return '<div style="font-size:13px">'+esc(m.nom)+' : <b>'+medDays(m)+' jour(s)</b></div>'}).join('')+'</div>';
   h+='<div class="card" style="border-left:4px solid var(--brand)"><div style="display:flex;align-items:center;gap:14px">';
   h+='<div style="width:48px;height:48px;border-radius:50%;background:var(--brand-l);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;color:var(--brand)">'+p.prenom[0]+'</div>';
   h+='<div><div style="font-weight:700;font-size:16px">'+p.prenom+' '+p.nom+'</div><div style="font-size:12px;color:var(--text-3)">'+p.age+' ans — '+p.patho.join(', ')+'</div><div style="font-size:12px;margin-top:2px">'+(LANGS[p.lang]||LANGS.tr).f+' '+(LANGS[p.lang]||LANGS.tr).n+'</div></div>';
@@ -882,32 +915,18 @@ function pgAidDash(){
   return h;
 }
 
-function pgPilulier(){
-  var h='<div class="page-h"><h2>Pilulier</h2><p>Traitements de '+S.proche.prenom+'</p></div>';
-  h+=S.meds.map(function(m){
-    var rb=m.ren<=7?'<span class="med-renew" style="background:var(--warn-l);color:var(--warn)">Renouveler '+m.ren+'j</span>':'<span class="med-renew" style="background:var(--accent-l);color:var(--accent)">'+m.ren+'j</span>';
-    var times=m.hrs.map(function(t){
-      var k=t+'_'+new Date().toDateString();var pr=m.p[k];
-      if(pr==='ok')return '<button class="btn btn-g btn-sm" disabled>✓ '+t+'</button>';
-      if(pr==='no')return '<button class="btn btn-d btn-sm" disabled>✗ '+t+'</button>';
-      return '<button class="btn btn-o btn-sm" onclick="takeMed('+m.id+',\''+t+'\')">'+t+'</button>';
-    }).join('');
-    return '<div class="med"><div style="display:flex;justify-content:space-between;align-items:flex-start"><div><div class="med-nm">'+m.nom+' '+m.dose+'</div><div class="med-dose">'+m.hrs.join(', ')+'</div><div class="med-ind">💡 '+m.ind+'</div></div>'+rb+'</div><div class="med-times">'+times+'</div>'
-      +'<button class="chip" onclick="aiExp(\''+m.nom+'\')" style="margin-top:10px;font-size:11px">🧠 Comprendre</button></div>';
-  }).join('');
-  return h;
-}
-function takeMed(id,t){var m=S.meds.find(function(x){return x.id===id});if(m){m.p[t+'_'+new Date().toDateString()]='ok';toast(m.nom+' pris','success');auditLog('Médicament pris : '+m.nom+' '+t)}persist();render()}
+function takeMed(id,t){var m=S.meds.find(function(x){return x.id===id});if(m){var k=t+'_'+new Date().toDateString();if(m.p[k]!=='ok'&&m.stock>0)m.stock--;m.p[k]='ok';toast(m.nom+' pris','success');auditLog('Médicament pris : '+m.nom+' '+t)}persist();render()}
 
 function pgRDV(){
   var h='<div class="page-h"><h2>Rendez-vous</h2><p>Agenda de '+S.proche.prenom+'</p></div>';
+  if(S.mode==='aidant')h+='<div class="card no-print" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-o btn-sm" onclick="go(\'connexions\')">📥 Importer depuis Doctolib, Maiia…</button><button class="btn btn-o btn-sm" onclick="exportICS(\'rdv\')">📤 Vers mon agenda</button></div>';
   h+=S.rdvs.map(function(r){
-    return '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><div><div style="font-weight:700">'+r.titre+'</div><div style="font-size:12px;color:var(--text-3)">'+r.date+' à '+r.heure+' — '+r.lieu+'</div></div>'
+    return '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><div><div style="font-weight:700">'+esc(r.titre)+'</div><div style="font-size:12px;color:var(--text-3)">'+r.date+' à '+r.heure+' — '+r.lieu+'</div></div>'
       +'<button class="btn '+(r.fait?'btn-o':'btn-g')+' btn-sm" onclick="toggleRdv('+r.id+')">'+(r.fait?'↩':'✓')+'</button></div></div>';
   }).join('');
   return h;
 }
-function toggleRdv(id){var r=S.rdvs.find(function(x){return x.id===id});if(r){r.fait=!r.fait;toast(r.fait?'Fait':'Annulé',r.fait?'success':'info');auditLog('RDV '+(r.fait?'effectué':'annulé')+' : '+r.titre)}render()}
+function toggleRdv(id){var r=S.rdvs.find(function(x){return x.id===id});if(r){r.fait=!r.fait;toast(r.fait?'Fait':'Annulé',r.fait?'success':'info');auditLog('RDV '+(r.fait?'effectué':'annulé')+' : '+r.titre)}persist();render()}
 
 function pgJournal(){
   var h='<div class="page-h"><h2>Journal de bord</h2><p>'+S.proche.prenom+'</p></div>';
@@ -950,9 +969,253 @@ function pgAides(){
     +'<div class="card"><div class="card-t">💶 Crédit d\'impôt</div><p style="font-size:13px;line-height:1.7">50% des dépenses d\'aide à domicile, plafond 12 000€/an.</p></div>';
 }
 
+// ======= v6 : STOCK & RAPPELS NEUTRES =======
+function medDays(m){var per=m.hrs.length||1;return Math.floor((m.stock||0)/per)}
+function pgPilulier(){
+  var h='<div class="page-h"><h2>Pilulier</h2><p>Traitements de '+esc(S.proche.prenom)+'</p></div>';
+  h+=cardRappels();
+  h+=S.meds.map(function(m){
+    var d=medDays(m),cls=d<=3?'crit':d<=7?'low':'';
+    var rb=d<=7?'<span class="tag warn">'+d+' j restants</span>':'<span class="tag ok">'+d+' j</span>';
+    var pct=Math.min(100,Math.round(d/30*100));
+    var times=m.hrs.map(function(t){
+      var k=t+'_'+new Date().toDateString();var pr=m.p[k];
+      if(pr==='ok')return '<button class="btn btn-g btn-sm" disabled>✓ '+t+'</button>';
+      if(pr==='no')return '<button class="btn btn-d btn-sm" disabled>✗ '+t+'</button>';
+      return '<button class="btn btn-o btn-sm" onclick="takeMed('+m.id+',\''+t+'\')">'+t+'</button>';
+    }).join('');
+    return '<div class="med"><div style="display:flex;justify-content:space-between;align-items:flex-start"><div><div class="med-nm">'+esc(m.nom)+' '+esc(m.dose)+'</div><div class="med-dose">'+m.hrs.join(', ')+' · '+m.stock+' unité(s) en stock</div><div class="med-ind">💡 '+esc(m.ind)+'</div></div>'+rb+'</div>'
+      +'<div class="stock-bar"><i class="'+cls+'" style="width:'+pct+'%"></i></div>'
+      +'<div class="med-times">'+times+'</div>'
+      +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px"><button class="chip" onclick="aiExp(\''+m.nom+'\')" style="font-size:11px">🧠 Comprendre</button>'
+      +'<button class="chip" onclick="restock('+m.id+')" style="font-size:11px">📦 Boîte reçue</button>'
+      +(d<=7?'<button class="chip" onclick="renewMsg('+m.id+')" style="font-size:11px">📝 Préparer le renouvellement</button>':'')+'</div></div>';
+  }).join('');
+  return h;
+}
+function cardRappels(){
+  var r=S.rappels,perm=('Notification' in window)?Notification.permission:'unsupported';
+  return '<div class="card"><div class="card-t">🔔 Rappels de prise</div>'
+   +'<div class="row"><div><div style="font-weight:600;font-size:13px">Activer les rappels</div><div style="font-size:11px;color:var(--text-3)">Notification sur ce téléphone, cette tablette ou l\'ordinateur'+(perm==='denied'?' · <b style="color:var(--danger)">bloquées dans les réglages du navigateur</b>':'')+'</div></div><label class="sw"><input type="checkbox" '+(r.on?'checked':'')+' onchange="setRappel(\'on\',this.checked)"><span></span></label></div>'
+   +'<div class="row"><div><div style="font-weight:600;font-size:13px">Rappels discrets</div><div style="font-size:11px;color:var(--text-3)">Le nom du médicament n\'apparaît jamais sur l\'écran verrouillé : « AidantPro · C\'est l\'heure »</div></div><label class="sw"><input type="checkbox" '+(r.neutre?'checked':'')+' onchange="setRappel(\'neutre\',this.checked)"><span></span></label></div>'
+   +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn btn-o btn-sm" onclick="testRappel()">Tester un rappel</button><button class="btn btn-o btn-sm" onclick="exportICS(\'meds\')">📅 Ajouter à mon agenda (iPhone, Android, montre)</button></div></div>';
+}
+async function setRappel(k,v){
+  if(k==='on'&&v&&('Notification' in window)&&Notification.permission!=='granted'){
+    var p=await Notification.requestPermission();if(p!=='granted'){toast('Notifications refusées par le navigateur','error');v=false}
+  }
+  S.rappels[k]=v;auditLog('Réglage rappels : '+k+'='+v);persist();render();
+}
+function notify(title,body){
+  var opt={body:body,icon:'/icons/icon-192.png',badge:'/icons/icon-192.png',tag:'aidantpro-rappel'};
+  if(navigator.serviceWorker&&navigator.serviceWorker.controller){navigator.serviceWorker.ready.then(function(reg){reg.showNotification(title,opt)})}
+  else if('Notification' in window&&Notification.permission==='granted'){new Notification(title,opt)}
+  else toast(title+' : '+body,'info');
+}
+function testRappel(){notify('AidantPro',S.rappels.neutre?'C\'est l\'heure. Ouvrez l\'application.':'Test : Donépézil 10mg à 20h00')}
+var _lastRemind={};
+function checkRappels(){
+  if(!S.rappels.on||!S.user)return;
+  var now=new Date(),hm=('0'+now.getHours()).slice(-2)+'h'+('0'+now.getMinutes()).slice(-2),day=now.toDateString();
+  S.meds.forEach(function(m){m.hrs.forEach(function(t){
+    var k=m.id+t+day;if(t===hm&&!_lastRemind[k]&&m.p[t+'_'+day]!=='ok'){_lastRemind[k]=1;
+      notify('AidantPro',S.rappels.neutre?'C\'est l\'heure. Ouvrez l\'application.':m.nom+' '+m.dose+' ('+t+')');auditLog('Rappel envoyé '+t)}
+  })});
+}
+setInterval(checkRappels,30000);
+function restock(id){
+  var m=S.meds.find(function(x){return x.id===id});if(!m)return;
+  modal('Boîte reçue : '+esc(m.nom),'<label class="lbl-s">Nombre d\'unités ajoutées</label><input id="rs-n" class="field" type="number" min="1" value="28">',
+   '<button class="btn btn-o btn-sm" onclick="closeModal()">Annuler</button><button class="btn btn-p btn-sm" onclick="doRestock('+id+')">Ajouter</button>');
+}
+function doRestock(id){var m=S.meds.find(function(x){return x.id===id});var n=parseInt(document.getElementById('rs-n').value,10);if(m&&n>0){m.stock+=n;auditLog('Stock ajouté : '+m.nom+' +'+n);toast('Stock mis à jour','success')}closeModal();persist();render()}
+function renewMsg(id){
+  var m=S.meds.find(function(x){return x.id===id});if(!m)return;
+  var txt='Bonjour,\n\nIl reste '+medDays(m)+' jour(s) de '+m.nom+' '+m.dose+' pour '+S.proche.prenom+' '+S.proche.nom+'.\nPourriez-vous préparer le renouvellement (ordonnance ou dispensation) ?\n\nMerci,\n'+((S.user&&S.user.user&&S.user.user.user_metadata&&S.user.user.user_metadata.prenom)||'');
+  modal('Renouvellement : '+esc(m.nom),'<textarea id="rn-t" class="field field-ta" style="min-height:160px">'+esc(txt)+'</textarea><p style="font-size:11px;color:var(--text-3);margin-top:8px">À envoyer au médecin ou à la pharmacie par votre messagerie habituelle (ou via la messagerie de Mon espace santé).</p>',
+   '<button class="btn btn-o btn-sm" onclick="closeModal()">Fermer</button><button class="btn btn-o btn-sm" onclick="copyTxt(\'rn-t\')">Copier</button><button class="btn btn-p btn-sm" onclick="location.href=\'mailto:?subject=\'+encodeURIComponent(\'Renouvellement '+m.nom+'\')+\'&body=\'+encodeURIComponent(document.getElementById(\'rn-t\').value)">E-mail</button>');
+  auditLog('Message renouvellement préparé : '+m.nom);
+}
+function copyTxt(id){var t=document.getElementById(id);if(!t)return;(navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).then(function(){toast('Copié','success')},function(){t.select();document.execCommand('copy');toast('Copié','success')})}
+
+// ======= v6 : FICHE URGENCE + QR =======
+function urgenceText(){
+  var u=S.urgence,p=S.proche,L=[];
+  L.push('FICHE URGENCE - '+p.prenom+' '+p.nom+', '+p.age+' ans');
+  if(u.qrPatho)L.push('Pathologies: '+p.patho.join(', '));
+  L.push('Allergies: '+(u.allergies||'aucune connue'));
+  if(u.groupe)L.push('Groupe sanguin: '+u.groupe);
+  if(u.qrMeds)L.push('Traitements: '+S.meds.map(function(m){return m.nom+' '+m.dose+' ('+m.hrs.join(',')+')'}).join('; '));
+  if(u.medecin)L.push('Medecin: '+u.medecin+(u.medTel?' '+u.medTel:''));
+  if(u.qrContacts)u.contacts.forEach(function(c){L.push('Contact: '+c.nom+' ('+c.lien+') '+c.tel)});
+  if(u.notes)L.push('Note: '+u.notes);
+  L.push('Maj: '+new Date().toLocaleDateString('fr-FR'));
+  return L.join('\n');
+}
+function qrSvg(text){
+  if(typeof qrcode!=='function')return '<div class="empty">QR indisponible (chargement)</div>';
+  try{var q=qrcode(0,'M');q.addData(text,'Byte');q.make();return q.createSvgTag({cellSize:4,margin:2,scalable:true})}catch(e){return '<div class="empty">Texte trop long pour un QR code : décochez une rubrique.</div>'}
+}
+function pgUrgence(){
+  var u=S.urgence,p=S.proche,canEdit=S.mode!=='soignant';
+  var h='<div class="page-h"><h2>Fiche urgence</h2><p>Disponible hors connexion · à montrer au SAMU ou aux pompiers</p></div>';
+  h+='<div class="ice"><h3>🆘 '+esc(p.prenom)+' '+esc(p.nom)+', '+p.age+' ans</h3><dl>'
+   +'<dt>Pathologies</dt><dd>'+esc(p.patho.join(', '))+'</dd>'
+   +'<dt>Allergies</dt><dd style="color:var(--danger)">'+esc(u.allergies||'Aucune connue')+'</dd>'
+   +(u.groupe?'<dt>Groupe sanguin</dt><dd>'+esc(u.groupe)+'</dd>':'')
+   +'<dt>Traitements</dt><dd>'+S.meds.map(function(m){return esc(m.nom+' '+m.dose)+' <span style="font-weight:400;color:var(--text-3)">('+m.hrs.join(', ')+')</span>'}).join('<br>')+'</dd>'
+   +'<dt>Médecin</dt><dd>'+esc(u.medecin)+(u.medTel?' · <a href="tel:'+esc(u.medTel.replace(/\s/g,''))+'">'+esc(u.medTel)+'</a>':'')+'</dd>'
+   +'<dt>À prévenir</dt><dd>'+u.contacts.map(function(c){return esc(c.nom)+' <span style="font-weight:400">('+esc(c.lien)+')</span> · <a href="tel:'+esc(c.tel.replace(/\s/g,''))+'">'+esc(c.tel)+'</a>'}).join('<br>')+'</dd>'
+   +(u.notes?'<dt>À savoir</dt><dd>'+esc(u.notes)+'</dd>':'')
+   +'<dt>Langue</dt><dd>'+(LANGS[p.lang]||LANGS.fr).n+'</dd></dl>'
+   +'<div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><a class="btn btn-d btn-sm" href="tel:15">Appeler le 15</a><a class="btn btn-d btn-sm" href="tel:112">112</a><button class="btn btn-o btn-sm" onclick="auditLog(\'Impression fiche urgence\');window.print()">🖨 Imprimer (frigo, portefeuille)</button></div></div>';
+  h+='<div class="grid2"><div class="card"><div class="card-t">QR code urgence</div><div style="text-align:center"><div class="qr-box">'+qrSvg(urgenceText())+'</div></div>'
+   +'<p style="font-size:11px;color:var(--text-3);margin-top:10px;line-height:1.6">Lisible par l\'appareil photo de n\'importe quel téléphone, <b>sans connexion ni compte</b>. Les informations sont inscrites dans le QR lui-même : vous choisissez ce qui y figure.</p>'
+   +'<div class="row"><span style="font-size:13px">Inclure les traitements</span><label class="sw"><input type="checkbox" '+(u.qrMeds?'checked':'')+(canEdit?'':' disabled')+' onchange="setUrg(\'qrMeds\',this.checked)"><span></span></label></div>'
+   +'<div class="row"><span style="font-size:13px">Inclure les pathologies</span><label class="sw"><input type="checkbox" '+(u.qrPatho?'checked':'')+(canEdit?'':' disabled')+' onchange="setUrg(\'qrPatho\',this.checked)"><span></span></label></div>'
+   +'<div class="row"><span style="font-size:13px">Inclure les contacts</span><label class="sw"><input type="checkbox" '+(u.qrContacts?'checked':'')+(canEdit?'':' disabled')+' onchange="setUrg(\'qrContacts\',this.checked)"><span></span></label></div></div>';
+  h+='<div class="card no-print"><div class="card-t">✏️ Modifier la fiche</div>'+(canEdit?''
+   +'<label class="lbl-s">Allergies</label><input id="u-all" class="field" value="'+esc(u.allergies)+'">'
+   +'<label class="lbl-s">Groupe sanguin (facultatif)</label><input id="u-grp" class="field" value="'+esc(u.groupe)+'" placeholder="ex. A+">'
+   +'<label class="lbl-s">Médecin traitant</label><input id="u-med" class="field" value="'+esc(u.medecin)+'">'
+   +'<label class="lbl-s">Téléphone du médecin</label><input id="u-mtel" class="field" type="tel" value="'+esc(u.medTel)+'">'
+   +'<label class="lbl-s">À savoir (langue, comportement, appareillage…)</label><textarea id="u-notes" class="field field-ta">'+esc(u.notes)+'</textarea>'
+   +'<label class="lbl-s">Contacts (un par ligne : Nom ; lien ; téléphone)</label><textarea id="u-cts" class="field field-ta">'+esc(u.contacts.map(function(c){return c.nom+' ; '+c.lien+' ; '+c.tel}).join('\n'))+'</textarea>'
+   +'<button class="btn btn-p btn-sm" style="margin-top:10px" onclick="saveUrg()">Enregistrer</button>'
+   :'<p style="font-size:13px;color:var(--text-2)">Lecture seule en mode soignant.</p>')+'</div></div>';
+  return h;
+}
+function setUrg(k,v){S.urgence[k]=v;auditLog('Fiche urgence : '+k+'='+v);persist();render()}
+function saveUrg(){
+  var u=S.urgence,g=function(i){return document.getElementById(i).value.trim()};
+  u.allergies=g('u-all');u.groupe=g('u-grp');u.medecin=g('u-med');u.medTel=g('u-mtel');u.notes=g('u-notes');
+  u.contacts=g('u-cts').split('\n').map(function(l){var a=l.split(';').map(function(x){return x.trim()});return a[0]?{nom:a[0],lien:a[1]||'',tel:a[2]||''}:null}).filter(Boolean);
+  auditLog('Fiche urgence modifiée');persist();toast('Fiche enregistrée','success');render();
+}
+
+// ======= v6 : CERCLE & CONSENTEMENT =======
+var PERMS=[['meds','Traitements et prises'],['rdv','Rendez-vous'],['journal','Journal de bord'],['docs','Documents médicaux'],['urgence','Fiche urgence']];
+function pgCercle(){
+  var isPat=S.mode==='patient';
+  var h='<div class="page-h"><h2>'+(isPat?'Mon partage':'Cercle & partage')+'</h2><p>'+(isPat?'Vous décidez qui voit quoi':'Qui accompagne '+esc(S.proche.prenom)+', et ce que chacun peut voir')+'</p></div>';
+  h+='<div class="card" style="border-left:4px solid var(--accent)"><div style="font-size:13px;line-height:1.7">🔒 <b>Le patient garde la main.</b> Lui seul (ou son représentant légal) modifie les autorisations. Chaque changement est horodaté dans le journal d\'audit et peut être retiré à tout moment.'+(isPat?'':' <span style="color:var(--text-3)">Passez en mode Patient pour modifier.</span>')+'</div></div>';
+  h+=S.cercle.map(function(c){
+    return '<div class="card"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><div style="font-weight:700">'+esc(c.nom)+'</div><div style="font-size:12px;color:var(--text-3)">'+esc(c.lien)+' · '+esc(c.role)+'</div></div><span class="tag '+(c.statut==='actif'?'ok':'wip')+'">'+esc(c.statut)+'</span></div>'
+     +PERMS.map(function(p){return '<div class="row"><span style="font-size:13px">'+p[1]+'</span><label class="sw"><input type="checkbox" '+(c.p[p[0]]?'checked':'')+(isPat?'':' disabled')+' onchange="setPerm('+c.id+',\''+p[0]+'\',this.checked)" aria-label="'+p[1]+' pour '+esc(c.nom)+'"><span></span></label></div>'}).join('')
+     +(isPat?'<button class="btn btn-o btn-sm" style="margin-top:8px;color:var(--danger)" onclick="revoke('+c.id+')">Retirer l\'accès</button>':'')+'</div>';
+  }).join('');
+  h+='<div class="card"><div class="card-t">➕ Inviter quelqu\'un</div>'
+   +'<input id="c-nom" class="field" placeholder="Nom"><input id="c-mail" class="field" type="email" placeholder="E-mail">'
+   +'<select id="c-role" class="field"><option>Aidante / aidant</option><option>Soignante / soignant</option><option>Pharmacien</option><option>Lecture seule</option></select>'
+   +'<button class="btn btn-p btn-sm" style="margin-top:10px" onclick="invite()">Envoyer l\'invitation</button>'
+   +'<p style="font-size:11px;color:var(--text-3);margin-top:8px">La personne invitée n\'a accès à rien tant que le patient n\'a pas coché ses autorisations.</p></div>';
+  return h;
+}
+function setPerm(id,k,v){var c=S.cercle.find(function(x){return x.id===id});if(!c||S.mode!=='patient')return;c.p[k]=v;auditLog('Consentement '+(v?'accordé':'retiré')+' : '+c.nom+' / '+k);persist();toast(v?'Accès accordé':'Accès retiré',v?'success':'info')}
+function revoke(id){var c=S.cercle.find(function(x){return x.id===id});if(!c)return;modal('Retirer l\'accès de '+esc(c.nom)+' ?','<p style="font-size:13px;color:var(--text-2)">Cette personne ne verra plus aucune information. Vous pourrez l\'inviter de nouveau.</p>','<button class="btn btn-o btn-sm" onclick="closeModal()">Annuler</button><button class="btn btn-d btn-sm" onclick="doRevoke('+id+')">Retirer</button>')}
+function doRevoke(id){var c=S.cercle.find(function(x){return x.id===id});S.cercle=S.cercle.filter(function(x){return x.id!==id});auditLog('Accès retiré : '+(c&&c.nom));closeModal();persist();render()}
+function invite(){
+  var n=document.getElementById('c-nom').value.trim(),m=document.getElementById('c-mail').value.trim(),r=document.getElementById('c-role').value;
+  if(!n||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m)){toast('Nom et e-mail valides requis','error');return}
+  S.cercle.push({id:Date.now(),nom:n,lien:m,role:r,statut:'invité',p:{meds:false,rdv:false,journal:false,docs:false,urgence:false}});
+  auditLog('Invitation envoyée : '+n+' ('+r+')');persist();toast('Invitation préparée','success');
+  location.href='mailto:'+encodeURIComponent(m)+'?subject='+encodeURIComponent('Invitation AidantPro')+'&body='+encodeURIComponent('Bonjour '+n+',\n\nJe vous invite à rejoindre le cercle de soin de '+S.proche.prenom+' sur AidantPro : https://aidantpro.fr\n\nVous aurez accès aux informations une fois les autorisations validées par le patient.');
+  render();
+}
+
+// ======= v6 : CONNEXIONS SANTÉ =======
+var CONNECT=[
+  {n:'Doctolib',d:'Rendez-vous médicaux',s:'ok',t:'Import du fichier calendrier (.ics) reçu dans l\'e-mail de confirmation',r:'API partenaires réservée aux partenaires agréés : demande de partenariat à déposer'},
+  {n:'Maiia',d:'Rendez-vous et téléconsultation',s:'ok',t:'Import du fichier calendrier (.ics)',r:'Partenariat éditeur (groupe Cegedim) à solliciter'},
+  {n:'Qare, Keldoc, Livi',d:'Rendez-vous, téléconsultation',s:'ok',t:'Import du fichier calendrier (.ics)',r:'Partenariats au cas par cas'},
+  {n:'Mon espace santé',d:'Documents, agenda, messagerie (Assurance Maladie)',s:'road',t:'Dépôt manuel des documents par le patient',r:'Référencement au catalogue de services : hébergement HDS, conformité doctrine du numérique en santé, dossier sur la plateforme Convergence de l\'ANS'},
+  {n:'ameli',d:'Remboursements, attestations',s:'road',t:'Lien direct vers le compte ameli',r:'Pas d\'API ouverte aux éditeurs tiers : accès via Mon espace santé une fois référencé'},
+  {n:'DMP et INS',d:'Dossier médical partagé, identité nationale de santé',s:'road',t:'—',r:'Homologation Ségur, appel au téléservice INSi, Pro Santé Connect pour les soignants'},
+  {n:'Pro Santé Connect',d:'Connexion des soignants avec e-CPS',s:'road',t:'—',r:'Raccordement auprès de l\'ANS'},
+  {n:'FranceConnect',d:'Connexion des patients et aidants',s:'road',t:'—',r:'Habilitation FranceConnect / FranceConnect+'},
+  {n:'Ordonnance numérique',d:'QR code des ordonnances (e-prescription)',s:'wip',t:'Saisie manuelle des traitements',r:'Lecture du QR code de l\'ordonnance numérique dans l\'app mobile'},
+  {n:'Apple Santé, Health Connect',d:'Constantes, pas, sommeil (iPhone, Android, montres)',s:'wip',t:'Saisie manuelle des constantes',r:'Apps natives iOS et Android (HealthKit, Health Connect)'},
+  {n:'Pharmacie (LGO)',d:'Renouvellements, disponibilité',s:'ok',t:'Message de renouvellement pré-rempli',r:'Connexion aux logiciels officine via partenaires'},
+  {n:'Agendas (Apple, Google, Outlook)',d:'Rappels sur téléphone, tablette, montre',s:'ok',t:'Export .ics des traitements et RDV',r:'Synchronisation continue par lien d\'abonnement'}
+];
+function pgConnexions(){
+  var lab={ok:['ok','Disponible'],wip:['wip','En développement'],road:['road','Feuille de route']};
+  var h='<div class="page-h"><h2>Connexions santé</h2><p>Vos outils de santé au même endroit</p></div>';
+  h+='<div class="card" style="border-left:4px solid var(--brand)"><div class="card-t">📥 Importer un rendez-vous</div>'
+   +'<p style="font-size:13px;line-height:1.7;color:var(--text-2)">Doctolib, Maiia, Qare et les autres plateformes joignent un fichier <b>.ics</b> (« Ajouter à mon agenda ») à leurs e-mails de confirmation. Déposez-le ici : le rendez-vous arrive dans l\'agenda de '+esc(S.proche.prenom)+' et chez les membres autorisés du cercle.</p>'
+   +'<input type="file" id="ics-in" accept=".ics,text/calendar" multiple class="field" style="margin-top:8px" onchange="importICS(this.files)">'
+   +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn btn-o btn-sm" onclick="exportICS(\'rdv\')">📤 Exporter les RDV vers mon agenda</button><button class="btn btn-o btn-sm" onclick="exportICS(\'meds\')">📤 Exporter les rappels de prise</button></div></div>';
+  h+=CONNECT.map(function(c){var l=lab[c.s];
+    return '<div class="card"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><div style="font-weight:700">'+c.n+'</div><div style="font-size:12px;color:var(--text-3)">'+c.d+'</div></div><span class="tag '+l[0]+'">'+l[1]+'</span></div>'
+     +'<div style="font-size:12px;margin-top:10px;line-height:1.6"><b>Aujourd\'hui :</b> '+c.t+'<br><b>Prochaine étape :</b> '+c.r+'</div></div>';
+  }).join('');
+  return h;
+}
+function icsUnfold(t){return t.replace(/\r\n[ \t]/g,'').replace(/\n[ \t]/g,'').split(/\r?\n/)}
+function icsVal(line){var i=line.indexOf(':');return i<0?'':line.slice(i+1).replace(/\\n/gi,' ').replace(/\\,/g,',').replace(/\;/g,';').trim()}
+function icsDate(v){
+  var m=/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?/.exec(v);if(!m)return null;
+  var d=m[7]?new Date(Date.UTC(+m[1],m[2]-1,+m[3],+(m[4]||0),+(m[5]||0))):new Date(+m[1],m[2]-1,+m[3],+(m[4]||0),+(m[5]||0));
+  return {date:d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2),heure:m[4]?('0'+d.getHours()).slice(-2)+'h'+('0'+d.getMinutes()).slice(-2):'Journée'};
+}
+function importICS(files){
+  var n=0,pending=files.length;if(!pending)return;
+  Array.prototype.forEach.call(files,function(f){
+    if(f.size>1048576){toast(f.name+' : fichier trop volumineux','error');if(!--pending)render();return}
+    var r=new FileReader();r.onload=function(){
+      var lines=icsUnfold(String(r.result)),ev=null;
+      lines.forEach(function(l){var key=l.split(/[;:]/)[0].toUpperCase();
+        if(l==='BEGIN:VEVENT')ev={};
+        else if(l==='END:VEVENT'&&ev){if(ev.dt){var src=/doctolib/i.test(ev.raw)?'Doctolib':/maiia/i.test(ev.raw)?'Maiia':/qare/i.test(ev.raw)?'Qare':'Agenda';
+            var dup=S.rdvs.some(function(x){return x.uid&&x.uid===ev.uid});
+            if(!dup){S.rdvs.push({id:Date.now()+n,uid:ev.uid,titre:(ev.sum||'Rendez-vous').slice(0,120),date:ev.dt.date,heure:ev.dt.heure,lieu:(ev.loc||'').slice(0,160),fait:false,src:src});n++}}ev=null}
+        else if(ev){ev.raw=(ev.raw||'')+l;if(key==='SUMMARY')ev.sum=icsVal(l);else if(key==='LOCATION')ev.loc=icsVal(l);else if(key==='DTSTART')ev.dt=icsDate(icsVal(l));else if(key==='UID')ev.uid=icsVal(l)}
+      });
+      if(!--pending){S.rdvs.sort(function(a,b){return (a.date+a.heure).localeCompare(b.date+b.heure)});auditLog('Import calendrier : '+n+' RDV');persist();toast(n?n+' rendez-vous importé(s)':'Aucun nouveau rendez-vous trouvé',n?'success':'info');if(n)go('rdv');else render()}
+    };r.readAsText(f);
+  });
+}
+function icsEsc(s){return String(s||'').replace(/\\/g,'\\\\').replace(/;/g,'\;').replace(/,/g,'\\,').replace(/\n/g,'\\n')}
+function exportICS(kind){
+  var pad=function(x){return ('0'+x).slice(-2)},now=new Date(),stamp=now.toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
+  var L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//AidantPro//FR','CALSCALE:GREGORIAN'];
+  if(kind==='meds'){
+    var day=now.getFullYear()+pad(now.getMonth()+1)+pad(now.getDate());
+    S.meds.forEach(function(m){m.hrs.forEach(function(t){var hh=t.replace('h','');
+      L.push('BEGIN:VEVENT','UID:ap-med-'+m.id+'-'+hh+'@aidantpro.fr','DTSTAMP:'+stamp,'DTSTART:'+day+'T'+hh+'00','DURATION:PT10M','RRULE:FREQ=DAILY',
+        'SUMMARY:'+icsEsc(S.rappels.neutre?'AidantPro · rappel':'Prise : '+m.nom+' '+m.dose),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:AidantPro','TRIGGER:PT0M','END:VALARM','END:VEVENT')})});
+  }else{
+    S.rdvs.filter(function(r){return !r.fait}).forEach(function(r){
+      var d=r.date.replace(/-/g,''),hm=/^\d{2}h\d{2}$/.test(r.heure)?r.heure.replace('h',''):null;
+      L.push('BEGIN:VEVENT','UID:ap-rdv-'+r.id+'@aidantpro.fr','DTSTAMP:'+stamp,hm?'DTSTART:'+d+'T'+hm+'00':'DTSTART;VALUE=DATE:'+d,hm?'DURATION:PT1H':'',
+        'SUMMARY:'+icsEsc(r.titre),'LOCATION:'+icsEsc(r.lieu),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Rendez-vous','TRIGGER:-PT2H','END:VALARM','END:VEVENT');
+    });
+  }
+  L.push('END:VCALENDAR');
+  var blob=new Blob([L.filter(Boolean).join('\r\n')],{type:'text/calendar'}),a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download=kind==='meds'?'aidantpro-rappels.ics':'aidantpro-rendez-vous.ics';document.body.appendChild(a);a.click();a.remove();
+  auditLog('Export calendrier : '+kind);toast('Fichier agenda téléchargé','success');
+}
+
+// ======= v6 : APP INSTALLABLE (iPhone, Android, tablette, ordinateur) =======
+var _installEvt=null;
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();_installEvt=e;var b=document.getElementById('inst-btn');if(b)b.style.display='inline-flex'});
+function isStandalone(){return window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}
+function installApp(){
+  if(_installEvt){_installEvt.prompt();_installEvt.userChoice.then(function(c){if(c.outcome==='accepted')toast('AidantPro installée','success');_installEvt=null});return}
+  var ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  modal('Installer AidantPro',ios?'<p style="font-size:13px;line-height:1.8">Sur iPhone et iPad, dans Safari :<br>1. Touchez le bouton <b>Partager</b><br>2. Choisissez <b>Sur l\'écran d\'accueil</b><br>3. Touchez <b>Ajouter</b></p>'
+    :'<p style="font-size:13px;line-height:1.8">Sur Android (Chrome) : menu <b>⋮</b> puis <b>Installer l\'application</b>.<br>Sur ordinateur : icône d\'installation dans la barre d\'adresse.</p>','<button class="btn btn-p btn-sm" onclick="closeModal()">Compris</button>');
+}
+function cardInstall(){
+  if(isStandalone())return '';
+  return '<div class="card no-print" style="border-left:4px solid var(--brand);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><div style="font-weight:700;font-size:14px">📲 AidantPro sur votre écran d\'accueil</div><div style="font-size:12px;color:var(--text-3)">iPhone, Android, tablettes : icône, plein écran, fiche urgence hors connexion</div></div><button id="inst-btn" class="btn btn-p btn-sm" onclick="installApp()">Installer</button></div>';
+}
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){})})}
+
 // ======= PATIENT =======
 function pgPatDash(){
-  return '<div class="page-h"><h2 style="font-size:24px">Bonjour '+S.proche.prenom+'</h2><p style="font-size:14px">Votre suivi de santé</p></div>'
+  return '<div class="page-h"><h2 style="font-size:24px">Bonjour '+S.proche.prenom+'</h2><p style="font-size:14px">Votre suivi de santé</p></div>'+cardInstall()
     +'<div class="stats">'
     +'<div class="stat" onclick="go(\'pilulier\')" style="cursor:pointer"><div class="sv">'+S.meds.length+'</div><div class="sl">médicaments</div></div>'
     +'<div class="stat" onclick="go(\'rdv\')" style="cursor:pointer"><div class="sv g">'+S.rdvs.filter(function(r){return !r.fait}).length+'</div><div class="sl">rendez-vous</div></div>'
@@ -1631,6 +1894,7 @@ function enterApp(){
   var meta=S.user&&S.user.user&&S.user.user.user_metadata;
   var roles=(meta&&meta.roles)||[meta&&meta.role||'aidant'];
   S.mode=roles[0]||'aidant';S.page='dashboard';
+  var qp=new URLSearchParams(location.search).get('page');if(qp==='urgence'&&true){S.mode=roles.indexOf('aidant')>=0?'aidant':S.mode;S.page='urgence'}
   resetST();applyTheme(getTheme());buildNav();render();checkOnline();
   auditLog('Connexion');
   showOnboard();
