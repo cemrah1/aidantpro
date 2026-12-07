@@ -1,6 +1,6 @@
 /* AidantPro service worker : app shell hors connexion.
    Aucune réponse d'API (Supabase, IA) n'est mise en cache. */
-const CACHE = 'aidantpro-v6-3';
+const CACHE = 'aidantpro-v7';
 const SHELL = ['/', '/index.html', '/manifest.json', '/vendor/qrcode.js', '/vendor/leaflet/leaflet.js', '/vendor/leaflet/leaflet.css',
   '/icons/icon-192.png', '/icons/icon-512.png', '/icons/apple-touch-icon.png'];
 

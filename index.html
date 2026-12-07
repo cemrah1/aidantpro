@@ -318,6 +318,7 @@ label.lbl{display:block;font-size:12px;font-weight:600;color:var(--text-2);margi
 .mob-bar button .mi{font-size:20px}
 .mob-toggle{display:none;position:fixed;top:12px;left:12px;z-index:201;width:40px;height:40px;border-radius:50%;background:var(--surface);border:1px solid var(--border);align-items:center;justify-content:center;cursor:pointer;box-shadow:var(--sh-s);font-size:18px}
 /* v6 : urgence, cercle, stock, connexions */
+.chip.on{background:var(--brand);color:#fff;border-color:var(--brand)}
 .tag{display:inline-block;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600}
 .tag.ok{background:var(--accent-l);color:var(--accent)}.tag.wip{background:var(--brand-l);color:var(--brand)}.tag.road{background:var(--surface-2);color:var(--text-2);border:1px solid var(--border)}.tag.warn{background:var(--warn-l);color:var(--warn)}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:768px){.grid2{grid-template-columns:1fr}}
@@ -403,7 +404,7 @@ var SH={'Content-Type':'application/json',apikey:SK,Authorization:'Bearer '+SK};
 // -- Persist helpers --
 function save(k,v){try{localStorage.setItem('ap_'+k,JSON.stringify(v))}catch(e){}}
 function load(k,d){try{var v=localStorage.getItem('ap_'+k);return v?JSON.parse(v):d}catch(e){return d}}
-function persist(){save('inbox',S.inbox);save('journal',S.journal);save('vl',S.vl);save('plan',S.plan);save('medp',getMedP());save('audit',S.audit);save('constantes',S.constantes);save('incidents',S.incidents);save('teamMsg',S.teamMsg);save('evaluations',S.evaluations);save('rdvs',S.rdvs);save('urgence',S.urgence);save('cercle',S.cercle);save('rappels',S.rappels);save('stock',getStock())}
+function persist(){save('inbox',S.inbox);save('journal',S.journal);save('vl',S.vl);save('plan',S.plan);save('medp',getMedP());save('audit',S.audit);save('constantes',S.constantes);save('incidents',S.incidents);save('teamMsg',S.teamMsg);save('evaluations',S.evaluations);save('rdvs',S.rdvs);save('urgence',S.urgence);save('cercle',S.cercle);save('rappels',S.rappels);save('liaison',S.liaison);save('stock',getStock())}
 function getMedP(){var r={};S.meds.forEach(function(m){if(Object.keys(m.p).length)r[m.id]=m.p});return r}
 function loadMedP(){var d=load('medp',{});var st=load('stock',{});S.meds.forEach(function(m){if(d[m.id])m.p=d[m.id];if(st[m.id]!=null)m.stock=st[m.id]})}
 function getStock(){var r={};S.meds.forEach(function(m){r[m.id]=m.stock});return r}
@@ -592,6 +593,7 @@ function render(){
   if(p==='del-account'){mc.innerHTML='<div class="page">'+pgDelAccount()+'</div>';return}
   if(p==='audit'){mc.innerHTML='<div class="page">'+pgAudit()+'</div>';return}
   if(p==='security'){mc.innerHTML='<div class="page">'+pgSecurity()+'</div>';return}
+  if(p==='liaison'){mc.innerHTML='<div class="page">'+pgLiaison()+'</div>';return}
   var h='';
   if(m==='soignant'){
     if(p==='dashboard')h=pgSoigDash();
@@ -643,15 +645,15 @@ function buildNav(){
   var roles=S.user&&S.user.user&&S.user.user.user_metadata&&S.user.user.user_metadata.roles||['soignant','aidant'];
   document.getElementById('ms-dd').innerHTML=roles.map(function(r){return '<button class="'+(r===m?'on':'')+'" onclick="setMode(\''+r+'\')" role="option" aria-selected="'+(r===m)+'">'+(icons[r]||'')+' '+labels[r]+'</button>'}).join('');
   var navs={
-    soignant:[['dashboard','📊','Tableau de bord'],['planning','📅','Planning'],['observance','💊','Observance'],['constantes','🩺','Constantes'],['transmissions','🎙️','Transmissions'],['protocoles','📋','Protocoles'],['incidents','🚨','Incidents'],['dae','❤️','Défibrillateurs'],['equipe','💬','Équipe'],['comprendre','🧠','Comprendre'],['voiceloop','🔊','VoiceLoop'],['qualite','📈','Qualité']],
-    aidant:[['dashboard','🏠','Tableau de bord'],['pilulier','💊','Pilulier'],['rdv','📅','Rendez-vous'],['journal','📓','Journal'],['voiceloop','🔊','VoiceLoop'],['urgence','🆘','Fiche urgence'],['dae','❤️','Défibrillateurs'],['cercle','👥','Cercle & partage'],['connexions','🔗','Connexions santé'],['documents','📁','Documents'],['aides','💶','Aides']],
-    patient:[['dashboard','🏥','Mon suivi'],['pilulier','💊','Médicaments'],['rdv','📅','Rendez-vous'],['messages','💬','Messages'],['urgence','🆘','Fiche urgence'],['dae','❤️','Défibrillateurs'],['cercle','🔒','Mon partage']],
-    pharmacien:[['dashboard','🔍','Patients'],['dispensation','📋','Dispensation'],['alertes','⚠️','Alertes']]
+    soignant:[['dashboard','📊','Tableau de bord'],['liaison','📒','Liaison'],['planning','📅','Planning'],['observance','💊','Observance'],['constantes','🩺','Constantes'],['transmissions','🎙️','Transmissions'],['protocoles','📋','Protocoles'],['incidents','🚨','Incidents'],['dae','❤️','Défibrillateurs'],['equipe','💬','Équipe'],['comprendre','🧠','Comprendre'],['voiceloop','🔊','VoiceLoop'],['qualite','📈','Qualité']],
+    aidant:[['dashboard','🏠','Tableau de bord'],['liaison','📒','Liaison'],['pilulier','💊','Pilulier'],['rdv','📅','Rendez-vous'],['journal','📓','Journal'],['voiceloop','🔊','VoiceLoop'],['urgence','🆘','Fiche urgence'],['dae','❤️','Défibrillateurs'],['cercle','👥','Cercle & partage'],['connexions','🔗','Connexions santé'],['documents','📁','Documents'],['aides','💶','Aides']],
+    patient:[['dashboard','🏥','Mon suivi'],['liaison','📒','Prévenir'],['pilulier','💊','Médicaments'],['rdv','📅','Rendez-vous'],['messages','💬','Messages'],['urgence','🆘','Fiche urgence'],['dae','❤️','Défibrillateurs'],['cercle','🔒','Mon partage']],
+    pharmacien:[['dashboard','🔍','Patients'],['liaison','📒','Liaison'],['dispensation','📋','Dispensation'],['alertes','⚠️','Alertes']]
   };
   var items=navs[m]||[];
   var pend=S.inbox.filter(function(i){return i.status==='pending'}).length;
   document.getElementById('nav').innerHTML=items.map(function(n){
-    var badge='';if(n[0]==='transmissions'&&pend)badge='<span class="cnt">'+pend+'</span>';
+    var badge='';if(n[0]==='transmissions'&&pend)badge='<span class="cnt">'+pend+'</span>';var lu=n[0]==='liaison'?lUnread():0;if(lu)badge='<span class="cnt">'+lu+'</span>';
     return '<a class="'+(S.page===n[0]?'on':'')+'" onclick="go(\''+n[0]+'\')" role="tab" aria-selected="'+(S.page===n[0])+'">'+n[1]+' '+n[2]+badge+'</a>';
   }).join('');
   var mb=items.slice(0,5);
@@ -1220,6 +1222,177 @@ function daeMap(){
   });
   if(pts.length>1)m.fitBounds(pts,{padding:[30,30],maxZoom:17,animate:false});
 }
+
+// ======= v7 : CAHIER DE LIAISON (transmissions entre toutes les parties) =======
+var LROLES={aidant:{l:'Aidant',c:'#1D55E8',i:'👩‍👧'},patient:{l:'Patient',c:'#137A3A',i:'🧓'},soignant:{l:'Soignant',c:'#7C3AED',i:'👩‍⚕️'},pharmacien:{l:'Pharmacie',c:'#B85C00',i:'💊'},medecin:{l:'Médecin',c:'#0E7490',i:'🩺'}};
+var LDEST=[['tous','Tout le cercle'],['aidant','Aidants'],['soignant','Soignants'],['medecin','Médecin'],['pharmacien','Pharmacie'],['patient','Patient']];
+var LURG={info:['Info','road'],jour:['À voir aujourd\'hui','wip'],urgent:['Urgent','warn']};
+var LTPL={
+ aidant:[
+  {k:'refus',i:'💊',t:'Prise refusée ou oubliée',d:'{prenom} n\'a pas pris {med}.',chips:['A refusé','A oublié','A vomi après la prise','Comprimé retrouvé au sol','Difficulté à avaler'],a:'Proposé à nouveau à {heure}.',r:'Prochaine prise.',to:['soignant','medecin'],u:'jour',med:true},
+  {k:'chute',i:'⚠️',t:'Chute',d:'{prenom} est tombé(e) à {heure}.',chips:['Sans perte de connaissance','S\'est relevé(e) seul(e)','Douleur à la hanche','Plaie','Hématome','Sous anticoagulant'],a:'Aidé(e) à se relever, mis(e) au repos.',r:'Douleur, marche, confusion.',to:['soignant','medecin'],u:'urgent'},
+  {k:'douleur',i:'🤕',t:'Douleur',d:'{prenom} se plaint d\'une douleur.',chips:['Tête','Ventre','Dos','Poitrine','Jambes','Brûlure en urinant'],a:'',r:'',to:['soignant'],u:'jour',eva:true},
+  {k:'humeur',i:'🧠',t:'Humeur, confusion',d:'{prenom} est',chips:['calme','anxieux(se)','confus(e) en fin de journée','agressif(ve)','triste','désorienté(e)'],a:'',r:'',to:['soignant'],u:'info'},
+  {k:'sommeil',i:'🌙',t:'Sommeil',d:'Nuit',chips:['bonne','agitée','levers nocturnes','insomnie','somnolence le jour'],a:'',r:'',to:['soignant'],u:'info'},
+  {k:'repas',i:'🍽️',t:'Repas et hydratation',d:'{prenom} a',chips:['bien mangé','peu mangé','refusé le repas','peu bu','des nausées'],a:'',r:'',to:['soignant'],u:'info'},
+  {k:'question',i:'❓',t:'Question au soignant',d:'',chips:['Peut-on décaler la prise ?','Faut-il renouveler l\'ordonnance ?','Effet secondaire possible ?','Quand est le prochain RDV ?'],a:'',r:'',to:['soignant','medecin'],u:'jour'},
+  {k:'rdv',i:'📅',t:'Compte rendu de RDV',d:'RDV du jour :',chips:['Traitement inchangé','Traitement modifié','Examens prescrits','Nouveau RDV fixé','Ordonnance remise'],a:'',r:'',to:['tous'],u:'info'}
+ ],
+ soignant:[
+  {k:'soin',i:'🩹',t:'Soin réalisé',d:'Soin réalisé à {heure}.',chips:['Pansement refait','Injection faite','Prise de sang faite','Toilette','Glycémie contrôlée'],a:'',r:'Prochain passage :',to:['aidant'],u:'info'},
+  {k:'trt',i:'💊',t:'Changement de traitement',d:'Modification du traitement de {prenom}.',chips:['Nouveau médicament','Dose modifiée','Arrêt d\'un médicament','Horaire changé'],a:'Pilulier à mettre à jour.',r:'',to:['aidant','pharmacien','patient'],u:'jour',med:true},
+  {k:'consigne',i:'📋',t:'Consigne pour la famille',d:'',chips:['Faire boire 1,5 L par jour','Surveiller la température','Appeler si douleur > 5/10','Lever et marcher 2 fois par jour'],a:'',r:'',to:['aidant','patient'],u:'jour'},
+  {k:'constantes',i:'🩺',t:'Constantes du jour',d:'',chips:[],a:'',r:'',to:['aidant','medecin'],u:'info',cst:true},
+  {k:'materiel',i:'🧰',t:'Matériel à prévoir',d:'Merci de prévoir pour le prochain passage :',chips:['Compresses','Sérum physiologique','Ordonnance de soins','Carte Vitale','Bandelettes glycémie'],a:'',r:'',to:['aidant'],u:'jour'}
+ ],
+ pharmacien:[
+  {k:'pret',i:'✅',t:'Ordonnance prête',d:'L\'ordonnance de {prenom} est prête.',chips:['À retirer aujourd\'hui','Livraison possible','Pilulier préparé'],a:'',r:'',to:['aidant','patient'],u:'info'},
+  {k:'rupture',i:'🔄',t:'Rupture ou équivalent',d:'{med} est en rupture.',chips:['Générique proposé','Délai de 48 h','Contacter le médecin'],a:'',r:'',to:['aidant','medecin'],u:'jour',med:true},
+  {k:'renouv',i:'📝',t:'Renouvellement à prévoir',d:'Le traitement se termine bientôt.',chips:['Ordonnance à renouveler','Il reste 7 jours','Il reste 3 jours'],a:'',r:'',to:['aidant','medecin'],u:'jour'}
+ ]
+};
+LTPL.medecin=LTPL.soignant;
+var LPAT=[['bien','😊','Je vais bien','info'],['mal','🤕','J\'ai mal','jour'],['aide','🆘','J\'ai besoin d\'aide','urgent'],['pris','💊','J\'ai pris mes médicaments','info'],['question','❓','J\'ai une question','jour'],['visite','🏠','Venez me voir','jour']];
+S.liaison=load('liaison',[
+ {id:1,ts:Date.now()-3*3600e3,role:'soignant',from:'IDE Marie',to:['aidant'],cat:'Soin réalisé',u:'info',d:'Pansement du talon refait, plaie propre.',a:'Hydrocolloïde poursuivi.',r:'Prochain passage jeudi 9h30.',reads:[],rep:[]},
+ {id:2,ts:Date.now()-50*60e3,role:'aidant',from:'Ayşe',to:['soignant'],cat:'Humeur, confusion',u:'info',d:'Papa est confus en fin de journée.',a:'',r:'',reads:['IDE Marie'],rep:[{from:'IDE Marie',role:'soignant',ts:Date.now()-30*60e3,t:'Merci, je passe vérifier la glycémie demain matin.'}]}
+]);
+var LZ=load('liaisonDraft',{tpl:null,to:[],u:'info',d:'',a:'',r:'',eva:null,ctx:false});
+function lMe(){var m=S.user&&S.user.user&&S.user.user.user_metadata;return (m&&m.prenom)||'Moi'}
+function lRole(){return S.mode==='pharmacien'?'pharmacien':S.mode}
+function lFill(s,med){var p=S.proche,now=new Date();return String(s||'').replace(/{prenom}/g,p.prenom).replace(/{heure}/g,('0'+now.getHours()).slice(-2)+'h'+('0'+now.getMinutes()).slice(-2)).replace(/{med}/g,med||'[médicament]')}
+function lUnread(){var me=lMe(),r=lRole();return S.liaison.filter(function(x){return x.from!==me&&(x.to.indexOf('tous')>=0||x.to.indexOf(r)>=0)&&x.reads.indexOf(me)<0}).length}
+function lSaveDraft(){['d','a','r'].forEach(function(k){var e=document.getElementById('lz-'+k);if(e)LZ[k]=e.value});save('liaisonDraft',LZ)}
+function lAgo(ts){var m=Math.round((Date.now()-ts)/60000);if(m<1)return 'à l\'instant';if(m<60)return 'il y a '+m+' min';var h=Math.round(m/60);if(h<24)return 'il y a '+h+' h';return new Date(ts).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})}
+function pgLiaison(){
+  var r=lRole(),me=lMe();
+  var h='<div class="page-h"><h2>Cahier de liaison</h2><p>Transmissions entre famille, patient, soignants et pharmacie</p></div>';
+  h+=r==='patient'?lPatientComposer():lComposer(r);
+  var f=S.liaisonF||'mine';
+  var list=S.liaison.slice().sort(function(a,b){return b.ts-a.ts}).filter(function(x){
+    if(f==='mine')return x.from===me||x.to.indexOf('tous')>=0||x.to.indexOf(r)>=0;
+    if(f==='urgent')return x.u!=='info';return true});
+  h+='<div style="display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 10px">'+[['mine','Pour moi ('+lUnread()+' non lu)'],['urgent','À traiter'],['all','Tout']].map(function(o){return '<button class="chip'+(f===o[0]?' on':'')+'" onclick="S.liaisonF=\''+o[0]+'\';render()">'+o[1]+'</button>'}).join('')+'</div>';
+  h+=list.length?list.map(lCard).join(''):'<div class="card"><div class="empty">Aucune transmission</div></div>';
+  return h;
+}
+function lComposer(r){
+  var tpls=LTPL[r]||LTPL.aidant,t=LZ.tpl&&tpls.find(function(x){return x.k===LZ.tpl});
+  var h='<div class="card" style="border-left:4px solid '+LROLES[r].c+'"><div class="card-t">✍️ Nouvelle transmission</div>';
+  h+='<label class="lbl-s">1. Que s\'est-il passé ?</label><div style="display:flex;gap:6px;flex-wrap:wrap">'+tpls.map(function(x){return '<button class="chip'+(LZ.tpl===x.k?' on':'')+'" onclick="lTpl(\''+x.k+'\')">'+x.i+' '+x.t+'</button>'}).join('')+'<button class="chip'+(LZ.tpl==='libre'?' on':'')+'" onclick="lTpl(\'libre\')">✏️ Message libre</button></div>';
+  if(!LZ.tpl)return h+'<p style="font-size:12px;color:var(--text-3);margin-top:10px">Choisissez une situation : le formulaire se remplit tout seul.</p></div>';
+  if(t&&t.med)h+='<label class="lbl-s">Médicament concerné</label><div style="display:flex;gap:6px;flex-wrap:wrap">'+S.meds.map(function(m){return '<button class="chip" onclick="lAdd(\'d\',\''+esc(m.nom+' '+m.dose)+'\',true)">'+esc(m.nom)+'</button>'}).join('')+'</div>';
+  if(t&&t.eva)h+='<label class="lbl-s">Intensité de la douleur : <b id="lz-eva-v">'+(LZ.eva==null?'?':LZ.eva)+'/10</b></label><input type="range" min="0" max="10" value="'+(LZ.eva==null?5:LZ.eva)+'" style="width:100%" oninput="LZ.eva=+this.value;document.getElementById(\'lz-eva-v\').textContent=this.value+\'/10\';lSaveDraft()">';
+  if(t&&t.cst)h+='<div class="grid2" style="margin-top:8px">'+[['ta','Tension','13/8'],['fc','Pouls','72'],['temp','Température','36,8'],['spo2','Saturation','97'],['glyc','Glycémie','1,20'],['poids','Poids','72']].map(function(c){return '<input class="field" id="lzc-'+c[0]+'" placeholder="'+c[1]+' ('+c[2]+')" inputmode="decimal">'}).join('')+'</div>';
+  if(t&&t.chips.length)h+='<label class="lbl-s">2. Précisions en un geste</label><div style="display:flex;gap:6px;flex-wrap:wrap">'+t.chips.map(function(c){return '<button class="chip" onclick="lAdd(\'d\',this.textContent)">'+esc(c)+'</button>'}).join('')+'</div>';
+  h+='<label class="lbl-s">Observation</label><textarea id="lz-d" class="field field-ta" style="min-height:70px" oninput="lSaveDraft()">'+esc(LZ.d)+'</textarea>';
+  h+='<details style="margin-top:6px"'+((LZ.a||LZ.r)?' open':'')+'><summary style="font-size:12px;cursor:pointer;color:var(--brand)">Ajouter ce qui a été fait et ce qu\'il faut surveiller</summary>'
+   +'<label class="lbl-s">Ce qui a été fait</label><textarea id="lz-a" class="field field-ta" style="min-height:50px" oninput="lSaveDraft()">'+esc(LZ.a)+'</textarea>'
+   +'<label class="lbl-s">À surveiller, suite</label><textarea id="lz-r" class="field field-ta" style="min-height:50px" oninput="lSaveDraft()">'+esc(LZ.r)+'</textarea></details>';
+  h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button id="lz-mic" class="btn btn-o btn-sm" onclick="lVoice()">🎙️ Dicter</button><button class="btn btn-o btn-sm" onclick="lCtx()">📎 '+(LZ.ctx?'Contexte joint ✓':'Joindre le contexte du jour')+'</button>'+(_online?'<button class="btn btn-o btn-sm" onclick="lAI()">✦ Mettre en forme (IA)</button>':'')+'</div>';
+  h+='<label class="lbl-s">3. Pour qui ?</label><div style="display:flex;gap:6px;flex-wrap:wrap">'+LDEST.filter(function(d){return d[0]!==r}).map(function(d){return '<button class="chip'+(LZ.to.indexOf(d[0])>=0?' on':'')+'" onclick="lTo(\''+d[0]+'\')">'+d[1]+'</button>'}).join('')+'</div>';
+  h+='<label class="lbl-s">Importance</label><div style="display:flex;gap:6px;flex-wrap:wrap">'+Object.keys(LURG).map(function(k){return '<button class="chip'+(LZ.u===k?' on':'')+'" onclick="LZ.u=\''+k+'\';lSaveDraft();render()">'+LURG[k][0]+'</button>'}).join('')+'</div>';
+  if(LZ.u==='urgent')h+='<p style="font-size:12px;color:var(--danger);margin-top:8px">Urgence vitale : appelez le <a href="tel:15">15</a> d\'abord. Le cahier ne remplace pas un appel.</p>';
+  h+='<div style="display:flex;gap:8px;margin-top:12px"><button class="btn btn-p" style="flex:2" onclick="lSend()">Envoyer la transmission</button><button class="btn btn-o" onclick="lReset()">Effacer</button></div>';
+  h+='<p style="font-size:11px;color:var(--text-3);margin-top:6px">Brouillon enregistré automatiquement.</p></div>';
+  return h;
+}
+function lPatientComposer(){
+  var h='<div class="card"><div class="card-t">Prévenir mes proches et mon infirmière</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">';
+  h+=LPAT.map(function(p){return '<button class="btn '+(p[3]==='urgent'?'btn-d':'btn-o')+'" style="padding:18px 10px;font-size:15px;flex-direction:column;gap:6px" onclick="lPat(\''+p[0]+'\')"><span style="font-size:28px">'+p[1]+'</span>'+p[2]+'</button>'}).join('');
+  h+='</div><div style="display:flex;gap:8px;margin-top:12px"><textarea id="lz-d" class="field field-ta" style="min-height:60px" placeholder="Ou dites-le avec vos mots…"></textarea></div><div style="display:flex;gap:8px;margin-top:8px"><button id="lz-mic" class="btn btn-o" style="flex:1;padding:14px" onclick="lVoice()">🎙️ Parler</button><button class="btn btn-p" style="flex:1;padding:14px" onclick="lPatFree()">Envoyer</button></div></div>';
+  return h;
+}
+function lTpl(k){
+  var tpls=LTPL[lRole()]||LTPL.aidant,t=tpls.find(function(x){return x.k===k});
+  LZ={tpl:k,to:t?t.to.slice():['tous'],u:t?t.u:'info',d:t?lFill(t.d):'',a:t?lFill(t.a):'',r:t?lFill(t.r):'',eva:null,ctx:false,cat:t?t.t:'Message'};
+  save('liaisonDraft',LZ);render();setTimeout(function(){var e=document.getElementById('lz-d');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}},50);
+}
+function lAdd(field,txt,isMed){
+  lSaveDraft();var v=LZ[field]||'';txt=String(txt).trim();
+  if(isMed&&v.indexOf('[médicament]')>=0)v=v.replace('[médicament]',txt);
+  else v=v?(/[.:]$/.test(v.trim())?v.trim()+' '+txt:v.trim()+', '+txt):txt;
+  LZ[field]=v;save('liaisonDraft',LZ);var e=document.getElementById('lz-'+field);if(e)e.value=v;
+}
+function lTo(k){lSaveDraft();var i=LZ.to.indexOf(k);if(k==='tous'){LZ.to=i>=0?[]:['tous']}else{LZ.to=LZ.to.filter(function(x){return x!=='tous'});if(i>=0)LZ.to.splice(LZ.to.indexOf(k),1);else LZ.to.push(k)}save('liaisonDraft',LZ);render()}
+function lCtx(){
+  lSaveDraft();if(LZ.ctx){toast('Contexte déjà joint','info');return}
+  var day=new Date().toDateString(),pr=[];
+  S.meds.forEach(function(m){m.hrs.forEach(function(t){var s=m.p[t+'_'+day];pr.push(m.nom+' '+t+' : '+(s==='ok'?'pris':s==='no'?'non pris':'en attente'))})});
+  var c=S.constantes&&S.constantes.filter(function(x){return x.ptId===1}).slice(-1)[0];
+  var txt='\n[Contexte du '+new Date().toLocaleDateString('fr-FR')+'] '+pr.join(' ; ')+(c?' · Dernières constantes ('+c.date+') : TA '+c.ta+', pouls '+c.fc+', T° '+c.temp+', SpO2 '+c.spo2+' %':'');
+  LZ.d=(LZ.d||'')+txt;LZ.ctx=true;save('liaisonDraft',LZ);render();toast('Prises du jour et constantes ajoutées','success');
+}
+function lVoice(){
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition,btn=document.getElementById('lz-mic');
+  if(!SR){toast('Dictée non disponible sur ce navigateur : utilisez le micro du clavier','info');return}
+  if(_rec){_rec.stop();return}
+  _rec=new SR();_rec.lang='fr-FR';_rec.continuous=true;_rec.interimResults=true;
+  var ta=document.getElementById('lz-d'),base=ta?ta.value:'';
+  _rec.onresult=function(e){var t='';for(var i=0;i<e.results.length;i++)t+=e.results[i][0].transcript;if(ta){ta.value=(base?base+' ':'')+t;if(S.mode!=='patient')lSaveDraft()}};
+  _rec.onerror=function(){if(_rec)_rec.stop()};
+  _rec.onend=function(){_rec=null;if(btn)btn.textContent=S.mode==='patient'?'🎙️ Parler':'🎙️ Dicter'};
+  _rec.start();if(btn)btn.textContent='⏹ Arrêter';
+}
+async function lAI(){
+  lSaveDraft();var raw=[LZ.d,LZ.a,LZ.r].filter(Boolean).join('\n');if(!raw.trim()){toast('Écrivez ou dictez d\'abord','error');return}
+  toast('Mise en forme…','info');
+  try{var d=await ai({task:'transmission',text:raw,patient:S.proche.prenom+' '+S.proche.nom+', '+S.proche.age+' ans.'});
+    if(d&&d.translated){LZ.d=d.translated;LZ.a='';LZ.r='';LZ.ai=true;save('liaisonDraft',LZ);render();toast('Texte mis en forme : relisez avant d\'envoyer','success')}}
+  catch(e){toast('IA indisponible : envoyez tel quel','error')}
+}
+function lSend(){
+  lSaveDraft();var r=lRole();
+  if(LZ.tpl&&(LZ.tpl==='constantes'||(LTPL[r]||[]).some(function(x){return x.k===LZ.tpl&&x.cst}))){
+    var g=function(k){var e=document.getElementById('lzc-'+k);return e?e.value.trim():''},v=[['TA',g('ta')],['Pouls',g('fc')],['T°',g('temp')],['SpO2',g('spo2')],['Glycémie',g('glyc')],['Poids',g('poids')]].filter(function(x){return x[1]});
+    if(v.length)LZ.d=(LZ.d?LZ.d+' ':'')+v.map(function(x){return x[0]+' '+x[1]}).join(' · ');
+  }
+  if(LZ.eva!=null)LZ.d=(LZ.d||'')+' Intensité '+LZ.eva+'/10.';
+  if(!(LZ.d||'').trim()){toast('Ajoutez une observation','error');return}
+  if(!LZ.to.length){toast('Choisissez au moins un destinataire','error');return}
+  var x={id:Date.now(),ts:Date.now(),role:r,from:lMe(),to:LZ.to.slice(),cat:LZ.cat||'Message',u:LZ.u,d:LZ.d.trim(),a:(LZ.a||'').trim(),r:(LZ.r||'').trim(),ai:!!LZ.ai,reads:[],rep:[]};
+  S.liaison.push(x);
+  if(x.to.indexOf('soignant')>=0&&r!=='soignant')S.inbox.unshift({id:x.id,type:'message',pt:S.proche.prenom+' '+S.proche.nom,title:LROLES[r].l+' · '+x.cat,body:x.d+(x.a?'\nFait : '+x.a:'')+(x.r?'\nÀ surveiller : '+x.r:''),status:'pending',time:new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})});
+  if(x.u==='urgent')notify('AidantPro','Transmission urgente : '+x.cat);
+  auditLog('Transmission envoyée : '+x.cat+' → '+x.to.join(', '));
+  lReset(true);persist();save('liaison',S.liaison);buildNav();toast('Transmission envoyée','success');render();
+}
+function lReset(silent){LZ={tpl:null,to:[],u:'info',d:'',a:'',r:'',eva:null,ctx:false};save('liaisonDraft',LZ);if(!silent)render()}
+function lPat(k){
+  var p=LPAT.find(function(x){return x[0]===k});var extra=(document.getElementById('lz-d')||{}).value||'';
+  var x={id:Date.now(),ts:Date.now(),role:'patient',from:S.proche.prenom,to:['tous'],cat:p[2],u:p[3],d:p[2]+(extra.trim()?' : '+extra.trim():'.'),a:'',r:'',reads:[],rep:[]};
+  S.liaison.push(x);save('liaison',S.liaison);auditLog('Message patient : '+p[2]);
+  if(p[3]==='urgent'){notify('AidantPro',S.proche.prenom+' a besoin d\'aide');modal('Message envoyé','<p style="font-size:15px;line-height:1.6">Vos proches et votre infirmière sont prévenus.</p><p style="font-size:14px;margin-top:10px">Si c\'est grave, appelez le 15.</p>','<a class="btn btn-d" href="tel:15">📞 Appeler le 15</a><button class="btn btn-o" onclick="closeModal()">Fermer</button>')}
+  else toast('Message envoyé à vos proches','success');
+  render();
+}
+function lPatFree(){var e=document.getElementById('lz-d');if(!e||!e.value.trim()){toast('Écrivez ou parlez d\'abord','error');return}
+  S.liaison.push({id:Date.now(),ts:Date.now(),role:'patient',from:S.proche.prenom,to:['tous'],cat:'Message',u:'info',d:e.value.trim(),a:'',r:'',reads:[],rep:[]});save('liaison',S.liaison);auditLog('Message patient libre');toast('Message envoyé','success');render()}
+function lCard(x){
+  var me=lMe(),R=LROLES[x.role]||LROLES.aidant,U=LURG[x.u]||LURG.info,mineTo=x.to.indexOf('tous')>=0||x.to.indexOf(lRole())>=0;
+  var unread=x.from!==me&&mineTo&&x.reads.indexOf(me)<0;
+  var h='<div class="card" style="border-left:4px solid '+R.c+(unread?';box-shadow:0 0 0 2px var(--brand-l)':'')+'"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><div style="font-weight:700;font-size:14px">'+R.i+' '+esc(x.from)+' <span style="font-weight:400;color:var(--text-3);font-size:12px">→ '+x.to.map(function(t){var d=LDEST.find(function(z){return z[0]===t});return d?d[1]:t}).join(', ')+'</span></div><div style="font-size:12px;color:var(--text-3)">'+esc(x.cat)+' · '+lAgo(x.ts)+'</div></div><span class="tag '+U[1]+'">'+U[0]+'</span></div>';
+  h+='<div style="font-size:13px;line-height:1.6;margin-top:8px;white-space:pre-line">'+esc(x.d)+'</div>';
+  if(x.a)h+='<div style="font-size:13px;line-height:1.6;margin-top:4px"><b>Fait :</b> '+esc(x.a)+'</div>';
+  if(x.r)h+='<div style="font-size:13px;line-height:1.6;margin-top:4px"><b>À surveiller :</b> '+esc(x.r)+'</div>';
+  if(x.ai)h+='<div style="margin-top:6px"><span class="ai-b">IA</span> <span style="font-size:11px;color:var(--text-3)">mis en forme par l\'IA, relu par l\'auteur</span></div>';
+  if(x.rep.length)h+='<div style="margin-top:10px;padding-left:10px;border-left:2px solid var(--border)">'+x.rep.map(function(p){var RR=LROLES[p.role]||LROLES.aidant;return '<div style="font-size:12px;margin-bottom:6px"><b>'+RR.i+' '+esc(p.from)+'</b> · '+lAgo(p.ts)+'<br>'+esc(p.t)+'</div>'}).join('')+'</div>';
+  h+='<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;align-items:center">';
+  if(unread)h+='<button class="btn btn-g btn-sm" onclick="lRead('+x.id+')">✓ Lu</button>';
+  h+='<button class="btn btn-o btn-sm" onclick="lReply('+x.id+')">↩ Répondre</button>';
+  if(x.reads.length)h+='<span style="font-size:11px;color:var(--text-3)">Lu par '+x.reads.map(esc).join(', ')+'</span>';
+  return h+'</div></div>';
+}
+function lRead(id){var x=S.liaison.find(function(z){return z.id===id}),me=lMe();if(x&&x.reads.indexOf(me)<0){x.reads.push(me);auditLog('Transmission lue : '+x.cat)}save('liaison',S.liaison);buildNav();render()}
+function lReply(id){
+  var x=S.liaison.find(function(z){return z.id===id});if(!x)return;
+  var quick=['Bien reçu, merci','Je m\'en occupe','Je passe aujourd\'hui','Je rappelle dans l\'heure','Pouvez-vous préciser ?','Appelez le médecin traitant'];
+  modal('Répondre à '+esc(x.from),'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">'+quick.map(function(q){return '<button class="chip" onclick="document.getElementById(\'lr-t\').value=this.textContent">'+q+'</button>'}).join('')+'</div><textarea id="lr-t" class="field field-ta" style="min-height:80px" placeholder="Votre réponse…"></textarea>',
+   '<button class="btn btn-o btn-sm" onclick="closeModal()">Annuler</button><button class="btn btn-p btn-sm" onclick="lDoReply('+id+')">Envoyer</button>');
+}
+function lDoReply(id){var x=S.liaison.find(function(z){return z.id===id}),t=(document.getElementById('lr-t')||{}).value||'';if(!x||!t.trim())return;
+  var me=lMe();x.rep.push({from:me,role:lRole(),ts:Date.now(),t:t.trim()});if(x.reads.indexOf(me)<0)x.reads.push(me);
+  auditLog('Réponse à une transmission : '+x.cat);save('liaison',S.liaison);closeModal();buildNav();toast('Réponse envoyée','success');render()}
 
 // ======= v6 : CERCLE & CONSENTEMENT =======
 var PERMS=[['meds','Traitements et prises'],['rdv','Rendez-vous'],['journal','Journal de bord'],['docs','Documents médicaux'],['urgence','Fiche urgence']];
