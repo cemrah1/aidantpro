@@ -900,6 +900,7 @@ async function vlSend(){
 function pgAidDash(){
   var p=S.proche;
   var h='<div class="page-h"><h2>Bonjour</h2><p>Coordination de '+p.prenom+'</p></div>';
+  h+='<div class="card no-print" style="display:flex;gap:8px;flex-wrap:wrap;border-left:4px solid var(--danger)"><button class="btn btn-d btn-sm" onclick="neuroUrg()">🧠 Urgence neurologique</button><a class="btn btn-d btn-sm" href="tel:15">📞 15</a><button class="btn btn-o btn-sm" onclick="go(\'urgence\')">🆘 Fiche urgence</button></div>';
   h+=cardInstall();
   var low=S.meds.filter(function(m){return medDays(m)<=7});
   if(low.length)h+='<div class="card" style="border-left:4px solid var(--warn)" onclick="go(\'pilulier\')"><div class="card-t">📦 À renouveler bientôt</div>'+low.map(function(m){return '<div style="font-size:13px">'+esc(m.nom)+' : <b>'+medDays(m)+' jour(s)</b></div>'}).join('')+'</div>';
@@ -1008,7 +1009,9 @@ async function setRappel(k,v){
 }
 function notify(title,body){
   var opt={body:body,icon:'/icons/icon-192.png',badge:'/icons/icon-192.png',tag:'aidantpro-rappel'};
-  if(navigator.serviceWorker&&navigator.serviceWorker.controller){navigator.serviceWorker.ready.then(function(reg){reg.showNotification(title,opt)})}
+  var ok=('Notification' in window)&&Notification.permission==='granted';
+  if(!ok){toast(title+' : '+body,'info');return}
+  if(navigator.serviceWorker&&navigator.serviceWorker.controller){navigator.serviceWorker.ready.then(function(reg){reg.showNotification(title,opt)}).catch(function(){toast(body,'info')})}
   else if('Notification' in window&&Notification.permission==='granted'){new Notification(title,opt)}
   else toast(title+' : '+body,'info');
 }
@@ -1068,7 +1071,7 @@ function pgUrgence(){
    +'<dt>À prévenir</dt><dd>'+u.contacts.map(function(c){return esc(c.nom)+' <span style="font-weight:400">('+esc(c.lien)+')</span> · <a href="tel:'+esc(c.tel.replace(/\s/g,''))+'">'+esc(c.tel)+'</a>'}).join('<br>')+'</dd>'
    +(u.notes?'<dt>À savoir</dt><dd>'+esc(u.notes)+'</dd>':'')
    +'<dt>Langue</dt><dd>'+(LANGS[p.lang]||LANGS.fr).n+'</dd></dl>'
-   +'<div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><a class="btn btn-d btn-sm" href="tel:15">Appeler le 15</a><a class="btn btn-d btn-sm" href="tel:112">112</a><button class="btn btn-o btn-sm" onclick="auditLog(\'Impression fiche urgence\');window.print()">🖨 Imprimer (frigo, portefeuille)</button></div></div>';
+   +'<div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn btn-d btn-sm" onclick="neuroUrg()">🧠 Urgence neurologique (AVC)</button><a class="btn btn-d btn-sm" href="tel:15">Appeler le 15</a><a class="btn btn-d btn-sm" href="tel:112">112</a><a class="btn btn-o btn-sm" href="sms:114" title="Personnes sourdes, malentendantes, aphasiques ou dysphasiques">114 par SMS</a><button class="btn btn-o btn-sm" onclick="auditLog(\'Impression fiche urgence\');window.print()">🖨 Imprimer (frigo, portefeuille)</button></div></div>';
   h+='<div class="grid2"><div class="card"><div class="card-t">QR code urgence</div><div style="text-align:center"><div class="qr-box">'+qrSvg(urgenceText())+'</div></div>'
    +'<p style="font-size:11px;color:var(--text-3);margin-top:10px;line-height:1.6">Lisible par l\'appareil photo de n\'importe quel téléphone, <b>sans connexion ni compte</b>. Les informations sont inscrites dans le QR lui-même : vous choisissez ce qui y figure.</p>'
    +'<div class="row"><span style="font-size:13px">Inclure les traitements</span><label class="sw"><input type="checkbox" '+(u.qrMeds?'checked':'')+(canEdit?'':' disabled')+' onchange="setUrg(\'qrMeds\',this.checked)"><span></span></label></div>'
@@ -1091,6 +1094,26 @@ function saveUrg(){
   u.allergies=g('u-all');u.groupe=g('u-grp');u.medecin=g('u-med');u.medTel=g('u-mtel');u.notes=g('u-notes');
   u.contacts=g('u-cts').split('\n').map(function(l){var a=l.split(';').map(function(x){return x.trim()});return a[0]?{nom:a[0],lien:a[1]||'',tel:a[2]||''}:null}).filter(Boolean);
   auditLog('Fiche urgence modifiée');persist();toast('Fiche enregistrée','success');render();
+}
+
+
+// ======= v6.1 : URGENCE NEUROLOGIQUE =======
+function neuroUrg(){
+  var last=load('neuroT',null);
+  modal('🧠 Urgence neurologique : AVC suspecté',
+   '<p style="font-size:13px;line-height:1.7;margin-bottom:10px">Un seul de ces signes, apparu <b>brutalement</b>, suffit à appeler le <b>15</b> tout de suite, même s\'il disparaît :</p>'
+   +'<div style="font-size:14px;line-height:2"><b style="color:var(--danger)">V</b>isage paralysé, bouche déviée<br><b style="color:var(--danger)">I</b>nertie : faiblesse d\'un bras ou d\'une jambe<br><b style="color:var(--danger)">T</b>rouble de la parole : mots incompréhensibles<br><b style="color:var(--danger)">E</b>n urgence : appelez le 15</div>'
+   +'<p style="font-size:12px;color:var(--text-2);margin-top:10px;line-height:1.6">Notez l\'heure du début des signes : les médecins en ont besoin pour choisir le traitement. Ne donnez ni à manger, ni à boire, ni médicament.</p>'
+   +(last?'<p style="font-size:12px;margin-top:6px"><b>Heure notée :</b> '+esc(last)+'</p>':'')
+   +'<p style="font-size:11px;color:var(--text-3);margin-top:8px">Si la personne ne peut pas parler ou entendre : 114 par SMS, gratuit, 24h/24.</p>',
+   '<button class="btn btn-o btn-sm" onclick="neuroTime()">⏱ Noter l\'heure des signes</button><a class="btn btn-o btn-sm" href="sms:114">114 SMS</a><a class="btn btn-d btn-sm" href="tel:15" onclick="auditLog(\'Urgence neurologique : appel 15\')">📞 Appeler le 15</a>');
+}
+function neuroTime(){
+  var t=new Date().toLocaleString('fr-FR',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
+  save('neuroT',t);
+  S.journal.unshift({id:Date.now(),date:new Date().toISOString().slice(0,10),auteur:'Alerte',humeur:'difficile',contenu:'Signes neurologiques (AVC suspecté) constatés : '+t+'. Appel au 15.',tension:''});
+  auditLog('Urgence neurologique : heure des signes notée ('+t+')');persist();
+  notify('AidantPro','Heure des signes notée : '+t);neuroUrg();
 }
 
 // ======= v6 : CERCLE & CONSENTEMENT =======
