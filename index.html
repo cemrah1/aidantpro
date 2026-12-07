@@ -14,6 +14,8 @@
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="AidantPro">
 <script src="/vendor/qrcode.js" defer></script>
+<link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+<script src="/vendor/leaflet/leaflet.js" defer></script>
 <style>
 /* =============================================
    AIDANTPRO v5 — Design System
@@ -604,6 +606,7 @@ function render(){
     else if(p==='voiceloop')h=pgVoiceLoop();
     else if(p==='qualite')h=pgQualite();
     else if(p==='plan-soins')h=pgPlanSoins();
+    else if(p==='dae')h=pgDAE();
     else h=pgSoigDash();
   } else if(m==='aidant'){
     if(p==='dashboard')h=pgAidDash();
@@ -616,16 +619,19 @@ function render(){
     else if(p==='urgence')h=pgUrgence();
     else if(p==='cercle')h=pgCercle();
     else if(p==='connexions')h=pgConnexions();
+    else if(p==='dae')h=pgDAE();
     else h=pgAidDash();
   } else if(m==='patient'){
     if(p==='pilulier')h=pgPatPil();
     else if(p==='rdv')h=pgRDV();
     else if(p==='messages')h=pgVoiceLoop();
     else if(p==='urgence')h=pgUrgence();
+    else if(p==='dae')h=pgDAE();
     else if(p==='cercle')h=pgCercle();
     else h=pgPatDash();
   } else{h=pgPharmDash()}
   mc.innerHTML='<div class="page">'+h+'</div>';
+  if(p==='dae'){if(DAE.map){try{DAE.map.remove()}catch(e){}DAE.map=null}setTimeout(daeMap,0)}else if(DAE.map){try{DAE.map.remove()}catch(e){}DAE.map=null}
 }
 
 function buildNav(){
@@ -637,9 +643,9 @@ function buildNav(){
   var roles=S.user&&S.user.user&&S.user.user.user_metadata&&S.user.user.user_metadata.roles||['soignant','aidant'];
   document.getElementById('ms-dd').innerHTML=roles.map(function(r){return '<button class="'+(r===m?'on':'')+'" onclick="setMode(\''+r+'\')" role="option" aria-selected="'+(r===m)+'">'+(icons[r]||'')+' '+labels[r]+'</button>'}).join('');
   var navs={
-    soignant:[['dashboard','📊','Tableau de bord'],['planning','📅','Planning'],['observance','💊','Observance'],['constantes','🩺','Constantes'],['transmissions','🎙️','Transmissions'],['protocoles','📋','Protocoles'],['incidents','🚨','Incidents'],['equipe','💬','Équipe'],['comprendre','🧠','Comprendre'],['voiceloop','🔊','VoiceLoop'],['qualite','📈','Qualité']],
-    aidant:[['dashboard','🏠','Tableau de bord'],['pilulier','💊','Pilulier'],['rdv','📅','Rendez-vous'],['journal','📓','Journal'],['voiceloop','🔊','VoiceLoop'],['urgence','🆘','Fiche urgence'],['cercle','👥','Cercle & partage'],['connexions','🔗','Connexions santé'],['documents','📁','Documents'],['aides','💶','Aides']],
-    patient:[['dashboard','🏥','Mon suivi'],['pilulier','💊','Médicaments'],['rdv','📅','Rendez-vous'],['messages','💬','Messages'],['urgence','🆘','Fiche urgence'],['cercle','🔒','Mon partage']],
+    soignant:[['dashboard','📊','Tableau de bord'],['planning','📅','Planning'],['observance','💊','Observance'],['constantes','🩺','Constantes'],['transmissions','🎙️','Transmissions'],['protocoles','📋','Protocoles'],['incidents','🚨','Incidents'],['dae','❤️','Défibrillateurs'],['equipe','💬','Équipe'],['comprendre','🧠','Comprendre'],['voiceloop','🔊','VoiceLoop'],['qualite','📈','Qualité']],
+    aidant:[['dashboard','🏠','Tableau de bord'],['pilulier','💊','Pilulier'],['rdv','📅','Rendez-vous'],['journal','📓','Journal'],['voiceloop','🔊','VoiceLoop'],['urgence','🆘','Fiche urgence'],['dae','❤️','Défibrillateurs'],['cercle','👥','Cercle & partage'],['connexions','🔗','Connexions santé'],['documents','📁','Documents'],['aides','💶','Aides']],
+    patient:[['dashboard','🏥','Mon suivi'],['pilulier','💊','Médicaments'],['rdv','📅','Rendez-vous'],['messages','💬','Messages'],['urgence','🆘','Fiche urgence'],['dae','❤️','Défibrillateurs'],['cercle','🔒','Mon partage']],
     pharmacien:[['dashboard','🔍','Patients'],['dispensation','📋','Dispensation'],['alertes','⚠️','Alertes']]
   };
   var items=navs[m]||[];
@@ -900,7 +906,7 @@ async function vlSend(){
 function pgAidDash(){
   var p=S.proche;
   var h='<div class="page-h"><h2>Bonjour</h2><p>Coordination de '+p.prenom+'</p></div>';
-  h+='<div class="card no-print" style="display:flex;gap:8px;flex-wrap:wrap;border-left:4px solid var(--danger)"><button class="btn btn-d btn-sm" onclick="neuroUrg()">🧠 Urgence neurologique</button><a class="btn btn-d btn-sm" href="tel:15">📞 15</a><button class="btn btn-o btn-sm" onclick="urg114()">🤟 114</button><button class="btn btn-o btn-sm" onclick="go(\'urgence\')">🆘 Fiche urgence</button></div>';
+  h+='<div class="card no-print" style="display:flex;gap:8px;flex-wrap:wrap;border-left:4px solid var(--danger)"><button class="btn btn-d btn-sm" onclick="neuroUrg()">🧠 Urgence neurologique</button><a class="btn btn-d btn-sm" href="tel:15">📞 15</a><button class="btn btn-o btn-sm" onclick="urg114()">🤟 114</button><button class="btn btn-o btn-sm" onclick="go(\'dae\')">❤️ Défibrillateur</button><button class="btn btn-o btn-sm" onclick="go(\'urgence\')">🆘 Fiche urgence</button></div>';
   h+=cardInstall();
   var low=S.meds.filter(function(m){return medDays(m)<=7});
   if(low.length)h+='<div class="card" style="border-left:4px solid var(--warn)" onclick="go(\'pilulier\')"><div class="card-t">📦 À renouveler bientôt</div>'+low.map(function(m){return '<div style="font-size:13px">'+esc(m.nom)+' : <b>'+medDays(m)+' jour(s)</b></div>'}).join('')+'</div>';
@@ -1073,7 +1079,7 @@ function pgUrgence(){
    +'<dt>À prévenir</dt><dd>'+u.contacts.map(function(c){return esc(c.nom)+' <span style="font-weight:400">('+esc(c.lien)+')</span> · <a href="tel:'+esc(c.tel.replace(/\s/g,''))+'">'+esc(c.tel)+'</a>'}).join('<br>')+'</dd>'
    +(u.notes?'<dt>À savoir</dt><dd>'+esc(u.notes)+'</dd>':'')
    +'<dt>Langue</dt><dd>'+(LANGS[p.lang]||LANGS.fr).n+'</dd></dl>'
-   +'<div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn btn-d btn-sm" onclick="neuroUrg()">🧠 Urgence neurologique (AVC)</button><a class="btn btn-d btn-sm" href="tel:15">Appeler le 15</a><a class="btn btn-d btn-sm" href="tel:112">112</a><button class="btn btn-o btn-sm" onclick="urg114()" title="Personnes sourdes, malentendantes, aphasiques ou dysphasiques">🤟 114 SMS / visio</button><button class="btn btn-o btn-sm" onclick="auditLog(\'Impression fiche urgence\');window.print()">🖨 Imprimer (frigo, portefeuille)</button></div></div>';
+   +'<div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn btn-d btn-sm" onclick="neuroUrg()">🧠 Urgence neurologique (AVC)</button><a class="btn btn-d btn-sm" href="tel:15">Appeler le 15</a><a class="btn btn-d btn-sm" href="tel:112">112</a><button class="btn btn-o btn-sm" onclick="go(\'dae\')">❤️ Défibrillateur le plus proche</button><button class="btn btn-o btn-sm" onclick="urg114()" title="Personnes sourdes, malentendantes, aphasiques ou dysphasiques">🤟 114 SMS / visio</button><button class="btn btn-o btn-sm" onclick="auditLog(\'Impression fiche urgence\');window.print()">🖨 Imprimer (frigo, portefeuille)</button></div></div>';
   h+='<div class="grid2"><div class="card"><div class="card-t">QR code urgence</div><div style="text-align:center"><div class="qr-box">'+qrSvg(urgenceText())+'</div></div>'
    +'<p style="font-size:11px;color:var(--text-3);margin-top:10px;line-height:1.6">Lisible par l\'appareil photo de n\'importe quel téléphone, <b>sans connexion ni compte</b>. Les informations sont inscrites dans le QR lui-même : vous choisissez ce qui y figure.</p>'
    +'<div class="row"><span style="font-size:13px">Inclure les traitements</span><label class="sw"><input type="checkbox" '+(u.qrMeds?'checked':'')+(canEdit?'':' disabled')+' onchange="setUrg(\'qrMeds\',this.checked)"><span></span></label></div>'
@@ -1140,6 +1146,79 @@ function urg114(motif){
    +'<a class="btn btn-o btn-full" href="https://info.urgence114.fr" target="_blank" rel="noopener">📲 Installer l\'application Urgence 114</a></div>'
    +'<p style="font-size:11px;color:var(--text-3);margin-top:10px;line-height:1.6">Sans réponse au SMS après une minute, renvoyez-le. L\'application et le site permettent la visio en langue des signes, le tchat, la voix et l\'envoi d\'images.</p>',
    '<button class="btn btn-o btn-sm" onclick="closeModal()">Fermer</button>');
+}
+
+// ======= v6.3 : DÉFIBRILLATEURS (base nationale Géo'DAE, open data) =======
+var DAE_RID='edb6a9e1-2f16-4bbf-99e7-c3eb6b90794c';
+var DAE={pos:null,list:[],err:'',loading:false,map:null,src:''};
+function daeKm(a,b,c,d){var R=6371,r=Math.PI/180,x=(c-a)*r,y=(d-b)*r,h=Math.sin(x/2)*Math.sin(x/2)+Math.cos(a*r)*Math.cos(c*r)*Math.sin(y/2)*Math.sin(y/2);return 2*R*Math.asin(Math.sqrt(h))}
+function daeDist(km){return km<1?Math.round(km*1000)+' m':km.toFixed(1).replace('.',',')+' km'}
+function daeWalk(km){var m=Math.max(1,Math.round(km/5*60));return m+' min à pied'}
+function daeHours(h){if(!h||/^\s*(Mo-Su\s+)?off\s*$/i.test(h))return 'Horaires non précisés : à vérifier';if(/24\/7/.test(h))return '24h/24, 7j/7';return h.replace(/Mo/g,'lun').replace(/Tu/g,'mar').replace(/We/g,'mer').replace(/Th/g,'jeu').replace(/Fr/g,'ven').replace(/Sa/g,'sam').replace(/Su/g,'dim').replace(/off/g,'fermé')}
+function pgDAE(){
+  var h='<div class="page-h"><h2>Défibrillateurs</h2><p>Les plus proches, d\'après la base nationale Géo\'DAE</p></div>';
+  h+='<div class="ice"><h3>❤️ Arrêt cardiaque : la personne ne répond pas et ne respire pas</h3>'
+   +'<div style="font-size:13px;line-height:1.9"><b>1.</b> Appelez le <b>15</b> (ou 112), mettez le haut-parleur<br><b>2.</b> Massez : au centre de la poitrine, fort et vite, sans arrêter<br><b>3.</b> Envoyez quelqu\'un chercher le défibrillateur le plus proche<br><b>4.</b> Allumez-le : il parle et guide chaque geste, il ne délivre un choc que si nécessaire</div>'
+   +'<div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><a class="btn btn-d btn-sm" href="tel:15" onclick="auditLog(\'Arrêt cardiaque : appel 15\')">📞 15</a><a class="btn btn-d btn-sm" href="tel:112">112</a><button class="btn btn-o btn-sm" onclick="urg114(\'Malaise\')">🤟 114</button></div></div>';
+  h+='<div class="card no-print"><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-p btn-sm" onclick="daeLocate()">📍 Autour de moi</button><button class="btn btn-o btn-sm" onclick="daeHome()">🏠 Autour du domicile</button></div>'
+   +'<div style="display:flex;gap:8px;margin-top:8px"><input id="dae-q" class="field" placeholder="Ou tapez une adresse, une ville…" onkeydown="if(event.key===\'Enter\')daeAddr()"><button class="btn btn-o btn-sm" onclick="daeAddr()">OK</button></div>'
+   +(DAE.loading?'<p style="font-size:13px;margin-top:10px">Recherche en cours…</p>':'')
+   +(DAE.err?'<p style="font-size:13px;color:var(--danger);margin-top:10px">'+esc(DAE.err)+'</p>':'')+'</div>';
+  if(DAE.pos){
+    h+='<div class="card" style="padding:0;overflow:hidden"><div id="dae-map" style="height:320px"></div></div>';
+    if(!DAE.list.length&&!DAE.loading)h+='<div class="card"><div class="empty">Aucun défibrillateur déclaré dans un rayon de 2 km. <a href="https://geodae.atlasante.fr" target="_blank" rel="noopener">Voir la carte nationale</a></div></div>';
+    h+=DAE.list.slice(0,15).map(function(d,i){
+      var ok=/fonctionnement/i.test(d.c_etat_fonct||''),adr=[d.c_adr_num,d.c_adr_voie,d.c_com_nom].filter(Boolean).join(' ');
+      return '<div class="card"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><div><div style="font-weight:700">'+(i+1)+'. '+esc(d.c_nom||'Défibrillateur')+'</div><div style="font-size:12px;color:var(--text-3)">'+esc(adr)+'</div></div><span class="tag '+(ok?'ok':'warn')+'">'+daeDist(d._km)+'</span></div>'
+       +'<div style="font-size:12px;margin-top:8px;line-height:1.7">🚶 '+daeWalk(d._km)+' · '+esc(d.c_acc||'')+(d.c_acc_etg?' · étage '+esc(d.c_acc_etg):'')+'<br>🕒 '+esc(daeHours(d.c_dispo_horaires))+(d.c_acc_complt?'<br>📌 '+esc(d.c_acc_complt):'')+(ok?'':'<br><b style="color:var(--warn)">État : '+esc(d.c_etat_fonct||'non renseigné')+'</b>')+'</div>'
+       +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><a class="btn btn-o btn-sm" target="_blank" rel="noopener" href="'+daeRoute(d)+'">🧭 Itinéraire à pied</a></div></div>';
+    }).join('');
+    h+='<p style="font-size:11px;color:var(--text-3);line-height:1.6;margin:8px 4px">Source : Géo\'DAE, base nationale des défibrillateurs (ministère de la Santé), données ouvertes sur data.gouv.fr. Un appareil peut être fermé ou déplacé : le 15 peut aussi vous guider vers le plus proche.</p>';
+  }
+  return h;
+}
+function daeRoute(d){var ios=/iphone|ipad|ipod|macintosh/i.test(navigator.userAgent),ll=d.c_lat_coor1+','+d.c_long_coor1;
+  return ios?'https://maps.apple.com/?daddr='+ll+'&dirflg=w':'https://www.google.com/maps/dir/?api=1&destination='+ll+'&travelmode=walking'}
+function daeLocate(){
+  if(!navigator.geolocation){DAE.err='Localisation indisponible sur cet appareil : tapez une adresse.';render();return}
+  DAE.loading=true;DAE.err='';render();
+  navigator.geolocation.getCurrentPosition(function(p){daeSearch(p.coords.latitude,p.coords.longitude,'Ma position')},
+    function(){DAE.loading=false;DAE.err='Localisation refusée : tapez une adresse ou utilisez le domicile.';render()},{enableHighAccuracy:true,timeout:10000,maximumAge:60000});
+}
+function daeHome(){if(!S.urgence.adresse){DAE.err='Ajoutez l\'adresse du domicile dans la fiche urgence.';render();return}daeGeocode(S.urgence.adresse,'Domicile')}
+function daeAddr(){var q=(document.getElementById('dae-q')||{}).value||'';if(q.trim().length<3)return;daeGeocode(q.trim(),q.trim())}
+async function daeGeocode(q,label){
+  DAE.loading=true;DAE.err='';render();
+  try{var r=await fetch('https://data.geopf.fr/geocodage/search?limit=1&q='+encodeURIComponent(q));var j=await r.json();
+    var f=j.features&&j.features[0];if(!f)throw new Error();daeSearch(f.geometry.coordinates[1],f.geometry.coordinates[0],f.properties.label||label);
+  }catch(e){DAE.loading=false;DAE.err='Adresse introuvable ou pas de connexion.';render()}
+}
+async function daeSearch(lat,lon,label){
+  DAE.pos={lat:lat,lon:lon,label:label};DAE.loading=true;DAE.err='';render();
+  var dLat=0.018,dLon=0.018/Math.cos(lat*Math.PI/180); // ~2 km
+  var u='https://tabular-api.data.gouv.fr/api/resources/'+DAE_RID+'/data/?page_size=100'
+   +'&c_lat_coor1__greater='+(lat-dLat).toFixed(5)+'&c_lat_coor1__less='+(lat+dLat).toFixed(5)
+   +'&c_long_coor1__greater='+(lon-dLon).toFixed(5)+'&c_long_coor1__less='+(lon+dLon).toFixed(5);
+  try{var r=await fetch(u);if(!r.ok)throw new Error(r.status);var j=await r.json();
+    var seen={};DAE.list=(j.data||[]).filter(function(d){var k=d.c_lat_coor1+','+d.c_long_coor1+','+d.c_nom;if(seen[k]||d.c_doublon===true||d.c_doublon==='t')return false;seen[k]=1;return d.c_lat_coor1&&d.c_long_coor1})
+      .map(function(d){d._km=daeKm(lat,lon,+d.c_lat_coor1,+d.c_long_coor1);return d}).sort(function(a,b){return a._km-b._km});
+    auditLog('Recherche défibrillateurs : '+DAE.list.length+' résultat(s)');
+  }catch(e){DAE.list=[];DAE.err='Base nationale injoignable pour le moment. Carte officielle : geodae.atlasante.fr';}
+  DAE.loading=false;render();
+}
+function daeMap(){
+  var el=document.getElementById('dae-map');if(!el||!window.L||!DAE.pos)return;
+  if(DAE.map){try{DAE.map.remove()}catch(e){}DAE.map=null}
+  var m=L.map(el,{zoomControl:true,zoomAnimation:false,fadeAnimation:false,markerZoomAnimation:false}).setView([DAE.pos.lat,DAE.pos.lon],16);DAE.map=m;
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap · Géo\'DAE'}).addTo(m);
+  L.circleMarker([DAE.pos.lat,DAE.pos.lon],{radius:9,color:'#1D55E8',fillColor:'#1D55E8',fillOpacity:.9}).addTo(m).bindPopup(esc(DAE.pos.label));
+  var pts=[[DAE.pos.lat,DAE.pos.lon]];
+  DAE.list.slice(0,15).forEach(function(d,i){
+    var ic=L.divIcon({className:'',html:'<div style="background:#137A3A;color:#fff;border:2px solid #fff;border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font:700 12px sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.4)">'+(i+1)+'</div>',iconSize:[26,26],iconAnchor:[13,13]});
+    L.marker([+d.c_lat_coor1,+d.c_long_coor1],{icon:ic}).addTo(m).bindPopup('<b>'+esc(d.c_nom||'Défibrillateur')+'</b><br>'+daeDist(d._km)+'<br><a target="_blank" rel="noopener" href="'+daeRoute(d)+'">Itinéraire</a>');
+    if(i<5)pts.push([+d.c_lat_coor1,+d.c_long_coor1]);
+  });
+  if(pts.length>1)m.fitBounds(pts,{padding:[30,30],maxZoom:17,animate:false});
 }
 
 // ======= v6 : CERCLE & CONSENTEMENT =======
