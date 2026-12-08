@@ -420,7 +420,7 @@ function toast(msg,type){
   var c=document.getElementById('toasts');if(!c)return;
   var icons={success:'✓',error:'✗',info:'ℹ'};
   var t=document.createElement('div');t.className='toast '+(type||'info');
-  t.innerHTML='<span class="t-icon">'+(icons[type]||icons.info)+'</span><span class="t-msg">'+msg+'</span>';
+  t.innerHTML='<span class="t-icon">'+(icons[type]||icons.info)+'</span><span class="t-msg">'+esc(msg)+'</span>';
   c.appendChild(t);setTimeout(function(){t.classList.add('out');setTimeout(function(){t.remove()},300)},3500);
 }
 
@@ -698,9 +698,9 @@ function pgSoigDash(){
 
 function renderInbox(i){
   var ico=i.type==='transmission'?'📋':'💬';
-  return '<div class="inbox-i"><div class="inbox-top"><div class="inbox-title">'+ico+' '+i.title+' <span class="ai-b">IA</span></div><div class="inbox-time">'+i.time+'</div></div>'
-    +'<div class="inbox-pt">'+i.pt+'</div>'
-    +'<div class="inbox-body">'+i.body+'</div>'
+  return '<div class="inbox-i"><div class="inbox-top"><div class="inbox-title">'+ico+' '+esc(i.title)+' <span class="ai-b">IA</span></div><div class="inbox-time">'+i.time+'</div></div>'
+    +'<div class="inbox-pt">'+esc(i.pt)+'</div>'
+    +'<div class="inbox-body">'+esc(i.body)+'</div>'
     +'<div class="inbox-acts">'
     +'<button class="btn btn-g btn-sm" onclick="inboxOk('+i.id+')" style="flex:1">✓ Valider</button>'
     +'<button class="btn btn-o btn-sm" onclick="inboxEdit('+i.id+')">Modifier</button>'
@@ -796,7 +796,7 @@ function pgSoigTx(){
   if(validated.length){
     h+='<div class="card"><div class="card-t" style="justify-content:space-between">✅ Validées ('+validated.length+')<button class="btn btn-o btn-sm" onclick="printTx()" aria-label="Exporter PDF">🖨 Exporter PDF</button></div>';
     h+=validated.map(function(i){
-      return '<div class="inbox-i" style="border-left-color:var(--accent)"><div class="inbox-top"><div class="inbox-title">'+i.title+'</div><div class="inbox-time">'+i.time+'</div></div><div class="inbox-pt">'+i.pt+'</div><div class="inbox-body">'+i.body+'</div></div>';
+      return '<div class="inbox-i" style="border-left-color:var(--accent)"><div class="inbox-top"><div class="inbox-title">'+esc(i.title)+'</div><div class="inbox-time">'+esc(i.time)+'</div></div><div class="inbox-pt">'+esc(i.pt)+'</div><div class="inbox-body">'+esc(i.body)+'</div></div>';
     }).join('');
     h+='</div>';
   }
@@ -848,7 +848,7 @@ function pgSoigAI(){
   h+='</div>';
   if(S.expLoading)h+='<div style="padding:12px;color:var(--text-3)"><span class="spin"></span> Analyse de « '+S.expLoading+' »…</div>';
   if(S.expResult){
-    h+='<div class="ai-r"><div class="ai-subj">💡 '+S.expResult.sub+' <span class="ai-b">IA</span></div><div class="ai-body">'+S.expResult.txt+'</div><div class="ai-disc">Généré par IA — vérifiez auprès du prescripteur.</div></div>';
+    h+='<div class="ai-r"><div class="ai-subj">💡 '+esc(S.expResult.sub)+' <span class="ai-b">IA</span></div><div class="ai-body" style="white-space:pre-wrap">'+esc(S.expResult.txt)+'</div><div class="ai-disc">Généré par IA — vérifiez auprès du prescripteur.</div></div>';
   }
   h+='</div>';
   return h;
@@ -875,8 +875,8 @@ function pgVoiceLoop(){
   h+=S.vl.map(function(m){
     var mL=LANGS[m.lang]||L;
     return '<div class="vl"><div class="vl-from">'+m.from+' — '+m.time+'</div>'
-      +'<div class="vl-orig">'+m.text+'</div>'
-      +'<div class="vl-tr">'+mL.f+' '+m.tr+' <span class="ai-b">IA</span></div>'
+      +'<div class="vl-orig">'+esc(m.text)+'</div>'
+      +'<div class="vl-tr">'+mL.f+' '+esc(m.tr)+' <span class="ai-b">IA</span></div>'
       +'<div style="display:flex;gap:8px;flex-wrap:wrap">'
       +'<button class="btn btn-o btn-sm" onclick="vlPlay('+m.id+')">▶ Écouter</button>'
       +(m.ok===null?'<button class="btn btn-g btn-sm" onclick="vlOk('+m.id+',true)">✓ Oui</button><button class="btn btn-o btn-sm" onclick="vlOk('+m.id+',false)">✗ Non</button>':'<span style="font-size:11px;color:'+(m.ok?'var(--accent)':'var(--danger)')+';padding:6px">'+(m.ok?'✓ Confirmé':'✗ Non confirmé')+'</span>')
@@ -947,10 +947,10 @@ function pgJournal(){
   h+='<button class="btn btn-o btn-sm" onclick="genRes()"'+(!_online?' disabled':'')+'>'+(_online?'✦ Résumé IA':'⚠ Hors ligne')+'</button>';
   h+='<button class="btn btn-o btn-sm" onclick="printTx()">🖨 PDF</button>';
   h+='</div></div>';
-  if(S.aiTxt){h+='<div class="ai-r"><div class="ai-subj">Résumé clinique <span class="ai-b">IA</span></div><div class="ai-body">'+S.aiTxt+'</div><div class="ai-disc">À vérifier par le médecin.</div></div>'}
+  if(S.aiTxt){h+='<div class="ai-r"><div class="ai-subj">Résumé clinique <span class="ai-b">IA</span></div><div class="ai-body" style="white-space:pre-wrap">'+esc(S.aiTxt)+'</div><div class="ai-disc">À vérifier par le médecin.</div></div>'}
   var hum={'bien':'😊','moyen':'😐','difficile':'😟'};
   h+=S.journal.map(function(j){
-    return '<div class="card"><div style="display:flex;justify-content:space-between;margin-bottom:6px"><span style="font-weight:700">'+j.date+' '+(hum[j.humeur]||'')+' '+j.humeur+'</span><span style="font-size:11px;color:var(--text-3)">'+j.auteur+(j.tension?' — TA: '+j.tension:'')+'</span></div><div style="font-size:13px;line-height:1.6">'+j.contenu+'</div></div>';
+    return '<div class="card"><div style="display:flex;justify-content:space-between;margin-bottom:6px"><span style="font-weight:700">'+esc(j.date)+' '+(hum[j.humeur]||'')+' '+esc(j.humeur)+'</span><span style="font-size:11px;color:var(--text-3)">'+esc(j.auteur)+(j.tension?' — TA: '+esc(j.tension):'')+'</span></div><div style="font-size:13px;line-height:1.6;white-space:pre-line">'+esc(j.contenu)+'</div></div>';
   }).join('');
   return h;
 }
@@ -1865,7 +1865,7 @@ function pgTeamMsg(){
   var unread=S.teamMsg.filter(function(m){return !m.read}).length;
   h+='<div class="card"><div class="card-t">📨 Messages ('+S.teamMsg.length+')'+( unread?' <span style="color:var(--danger);font-size:11px">'+unread+' non lu(s)</span>':'')+'</div>';
   h+=S.teamMsg.slice().reverse().map(function(m){
-    return '<div class="tmsg" style="'+(m.read?'':'border-left:3px solid var(--brand)')+'"><div class="tmsg-from">'+m.from+' → '+m.to+'</div><div class="tmsg-subj">'+m.subj+'</div><div class="tmsg-body">'+m.body+'</div><div class="tmsg-time">'+m.time+(m.read?'':' · <strong style="color:var(--brand)">Non lu</strong>')+'</div></div>';
+    return '<div class="tmsg" style="'+(m.read?'':'border-left:3px solid var(--brand)')+'"><div class="tmsg-from">'+esc(m.from)+' → '+esc(m.to)+'</div><div class="tmsg-subj">'+esc(m.subj)+'</div><div class="tmsg-body">'+esc(m.body)+'</div><div class="tmsg-time">'+esc(m.time)+(m.read?'':' · <strong style="color:var(--brand)">Non lu</strong>')+'</div></div>';
   }).join('');
   h+='</div>';
   return h;
@@ -1986,7 +1986,7 @@ async function genReleve(){
   // Try AI synthesis
   var synth=txt;
   try{var d=await ai({task:'resume',text:txt,patient:'Relève de poste — tous patients'});if(d&&d.translated)synth=d.translated}catch(e){}
-  modal('📋 Relève de poste','<div style="white-space:pre-wrap;font-size:13px;line-height:1.7;max-height:400px;overflow-y:auto">'+synth+'</div><div style="margin-top:8px"><span class="ai-b">IA</span> <span style="font-size:10px;color:var(--text-3)">Synthèse générée par IA — à vérifier</span></div>','<button class="btn btn-o btn-sm" onclick="closeModal()">Fermer</button><button class="btn btn-p btn-sm" onclick="auditLog(\'Export relève PDF\');window.print();closeModal()">🖨 Imprimer</button>');
+  modal('📋 Relève de poste','<div style="white-space:pre-wrap;font-size:13px;line-height:1.7;max-height:400px;overflow-y:auto">'+esc(synth)+'</div><div style="margin-top:8px"><span class="ai-b">IA</span> <span style="font-size:10px;color:var(--text-3)">Synthèse générée par IA — à vérifier</span></div>','<button class="btn btn-o btn-sm" onclick="closeModal()">Fermer</button><button class="btn btn-p btn-sm" onclick="auditLog(\'Export relève PDF\');window.print();closeModal()">🖨 Imprimer</button>');
   auditLog('Relève générée');
 }
 
@@ -2306,7 +2306,16 @@ function enterApp(){
   showOnboard();
 }
 
-function logout(){S.user=null;if(_st)clearTimeout(_st);auditLog('Déconnexion');persist();showLogin();toast('Déconnecté','info')}
+var KEEP_KEYS=['ap_theme','ap_cookies','ap_onboard','ap_lang'];
+function wipeDevice(){try{Object.keys(localStorage).forEach(function(k){if(k.indexOf('ap_')===0&&KEEP_KEYS.indexOf(k)<0)localStorage.removeItem(k)})}catch(e){}
+  try{if(window.caches)caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k)})})}catch(e){}}
+function logout(){
+  modal('Se déconnecter','<p style="font-size:13px;line-height:1.7">Sur un appareil partagé (tablette d\'EHPAD, ordinateur de famille), effacez les données de santé enregistrées sur cet appareil.</p>',
+   '<button class="btn btn-o btn-sm" onclick="doLogout(false)">Garder sur cet appareil</button><button class="btn btn-d btn-sm" onclick="doLogout(true)">Effacer et se déconnecter</button>');
+}
+function doLogout(wipe){closeModal();S.user=null;if(_st)clearTimeout(_st);auditLog('Déconnexion'+(wipe?' avec effacement':''));
+  if(wipe){wipeDevice();setTimeout(function(){location.replace('/')},150);return}
+  persist();showLogin();toast('Déconnecté','info')}
 
 // ======= BOOT =======
 window.addEventListener('DOMContentLoaded',function(){
